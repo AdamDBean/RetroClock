@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Retro LED Clock — 1-Click Web Flasher</title>
+  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+  <style>
+    :root {
+      --bg: #0b0e18;
+      --panel: #141a2e;
+      --ink: #f4f6fb;
+      --muted: #98a4c4;
+      --amber: #fc9838;
+      --accent: #e60012;
+      --border: #2f3b66;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      padding: 24px 16px;
+    }
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 24px;
+      margin-bottom: 18px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+    h1 {
+      margin: 0 0 8px;
+      color: var(--amber);
+      font-size: 1.6rem;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 1.1rem;
+      color: var(--amber);
+    }
+    p, li { color: var(--ink); font-size: 0.95rem; }
+    .muted { color: var(--muted); }
+    .install-box {
+      margin: 22px 0 8px;
+      padding: 18px;
+      background: #080b14;
+      border: 1px dashed var(--amber);
+      border-radius: 8px;
+      text-align: center;
+    }
+    esp-web-install-button {
+      --esp-tools-button-color: var(--accent);
+      --esp-tools-button-text-color: #ffffff;
+    }
+    code {
+      background: #080b14;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: var(--amber);
+    }
+    a { color: var(--amber); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Retro LED Clock — Browser Installer</h1>
+      <p class="muted">Zero coding or IDE required. Flash your ESP32-S3 straight from Chrome or Microsoft Edge.</p>
+
+      <div class="install-box">
+        <esp-web-install-button manifest="manifest.json">
+          <button slot="activate" style="background:#e60012;color:#fff;border:2px solid #fff;padding:12px 24px;font-family:inherit;font-size:1rem;font-weight:bold;border-radius:6px;cursor:pointer;">
+            Install Retro Clock Firmware
+          </button>
+        </esp-web-install-button>
+        <p class="muted" style="margin:12px 0 0;font-size:0.85rem;">
+          Works in desktop <strong>Chrome</strong> or <strong>Edge</strong> over USB-C (not Safari or mobile browsers).
+        </p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Before You Click Install</h2>
+      <ol>
+        <li><strong>Use a data-capable USB-C cable</strong> (charge-only cables will not show a serial port).</li>
+        <li><strong>Plug into the right USB-C port:</strong> Many ESP32-S3 boards have two USB-C ports (<code>USB</code> and <code>UART</code>). If one doesn't show up, try the other.</li>
+        <li><strong>No port showing up?</strong> Hold the <code>BOOT</code> button, tap <code>RST</code>, then release <code>BOOT</code> and click Install again.</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h2>First-Time Wi-Fi Setup</h2>
+      <ol>
+        <li>Power the clock via USB-C and wait ~30 seconds.</li>
+        <li>On your phone or computer, join the Wi-Fi network <code>RetroClock-XXXX</code> (password: <code>clock-setup</code>).</li>
+        <li>Open <code>http://192.168.4.1</code>, pick your home Wi-Fi and timezone, and save.</li>
+        <li>Once connected, the clock will scroll its web address (e.g. <code>http://retroclock.local</code>) and IP across the LED screen.</li>
+      </ol>
+      <p class="muted" style="margin-bottom:0;">
+        <a href="https://github.com/AdamDBean/RetroClock">← Back to the RetroClock GitHub Repository</a>
+      </p>
+    </div>
+  </div>
+</body>
+</html>

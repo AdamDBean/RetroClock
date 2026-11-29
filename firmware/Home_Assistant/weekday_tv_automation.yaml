@@ -1,0 +1,31 @@
+# OPTIONAL alternative only. NOT INSTALLED.
+# Both clocks currently own this schedule locally; disable their local reminders
+# before enabling this HA automation, otherwise it duplicates the reminder.
+alias: Retro Clocks - Optional HA weekday TV reminder
+id: retro_clock_optional_weekday_tv
+triggers:
+  - trigger: time
+    at: "06:50:00"
+    id: start
+  - trigger: time
+    at: "07:00:00"
+    id: stop
+conditions:
+  - condition: time
+    weekday: [mon, tue, wed, thu, fri]
+actions:
+  - choose:
+      - conditions: "{{ trigger.id == 'start' }}"
+        sequence:
+          - action: script.retro_clock_send_message
+            data:
+              target: all
+              message: TV OFF
+              mode: cycle
+              interval: 1000
+              duration: 600
+    default:
+      - action: script.retro_clock_return_to_time
+        data:
+          target: all
+mode: restart

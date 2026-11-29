@@ -1,0 +1,45 @@
+name: Build RetroClock Firmware
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'firmware/**'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Cache PlatformIO
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.platformio/.cache
+          key: ${{ runner.os }}-pio-${{ hashFiles('firmware/platformio.ini') }}
+
+      - name: Install PlatformIO
+        run: pip install --upgrade platformio
+
+      - name: Build firmware
+        working-directory: firmware
+        run: |
+          python3 tools/build_identity.py
+          pio run -e retro_clock
+
+      - name: Upload OTA firmware.bin artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: retro-clock-ota-firmware
+          path: firmware/.pio/build/retro_clock/firmware.bin
+          retention-days: 7

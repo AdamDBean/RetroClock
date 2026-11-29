@@ -1,0 +1,37 @@
+{
+  "alias": "Retro Clocks - Test TV OFF",
+  "description": "Ten-second TV OFF/time cycle on both clocks; returns automatically. Saved weekday reminders are unchanged.",
+  "icon": "mdi:clock-digital",
+  "mode": "queued",
+  "max": 10,
+  "fields": {},
+  "sequence": [
+    {
+      "action": "rest_command.retro_clock_command",
+      "data": {
+        "command": "message",
+        "target": "all",
+        "message": "TV OFF",
+        "mode": "cycle",
+        "interval": 1000,
+        "duration": 10,
+        "speed": 80
+      },
+      "response_variable": "clock_result"
+    },
+    {
+      "if": [
+        {
+          "condition": "template",
+          "value_template": "{{ clock_result.status != 200 or clock_result.content is not mapping or clock_result.content.get('status') != 'ok' }}"
+        }
+      ],
+      "then": [
+        {
+          "stop": "Clock delivery failed or incomplete: {{ clock_result.content | to_json }}",
+          "error": true
+        }
+      ]
+    }
+  ]
+}

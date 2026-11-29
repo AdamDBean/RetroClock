@@ -1,0 +1,108 @@
+{
+  "alias": "Retro Clocks - Send message",
+  "description": "Send text or alternate text/time on selected clocks. Duration 0 stays until stopped.",
+  "icon": "mdi:clock-digital",
+  "mode": "queued",
+  "max": 10,
+  "fields": {
+    "target": {
+      "name": "Clocks",
+      "description": "all, local, exact friendly name, MAC, or comma-separated MACs. Unknown targets are rejected.",
+      "selector": {
+        "text": {}
+      },
+      "required": false,
+      "default": "all"
+    },
+    "message": {
+      "name": "Message",
+      "description": "1-160 printable ASCII characters.",
+      "selector": {
+        "text": {}
+      },
+      "required": true
+    },
+    "mode": {
+      "name": "Display mode",
+      "description": "Text scrolls if too long; cycle alternates with time.",
+      "selector": {
+        "select": {
+          "options": [
+            "text",
+            "cycle"
+          ]
+        }
+      },
+      "required": false,
+      "default": "text"
+    },
+    "duration": {
+      "name": "Duration seconds",
+      "description": "0 means until stopped.",
+      "selector": {
+        "number": {
+          "min": 0,
+          "max": 3600,
+          "mode": "box"
+        }
+      },
+      "required": false,
+      "default": 60
+    },
+    "interval": {
+      "name": "Cycle milliseconds",
+      "description": "1000 gives one second of text, then one second of time.",
+      "selector": {
+        "number": {
+          "min": 500,
+          "max": 10000,
+          "mode": "box"
+        }
+      },
+      "required": false,
+      "default": 1000
+    },
+    "speed": {
+      "name": "Scroll ms per pixel",
+      "description": "Lower is faster.",
+      "selector": {
+        "number": {
+          "min": 30,
+          "max": 200,
+          "mode": "box"
+        }
+      },
+      "required": false,
+      "default": 80
+    }
+  },
+  "sequence": [
+    {
+      "action": "rest_command.retro_clock_command",
+      "data": {
+        "command": "message",
+        "target": "{{ target | default('all', true) }}",
+        "message": "{{ message }}",
+        "mode": "{{ mode | default('text') }}",
+        "duration": "{{ duration | default(60) | int }}",
+        "interval": "{{ interval | default(1000) | int }}",
+        "speed": "{{ speed | default(80) | int }}"
+      },
+      "response_variable": "clock_result"
+    },
+    {
+      "if": [
+        {
+          "condition": "template",
+          "value_template": "{{ clock_result.status != 200 or clock_result.content is not mapping or clock_result.content.get('status') != 'ok' }}"
+        }
+      ],
+      "then": [
+        {
+          "stop": "Clock delivery failed or incomplete: {{ clock_result.content | to_json }}",
+          "error": true
+        }
+      ]
+    }
+  ]
+}

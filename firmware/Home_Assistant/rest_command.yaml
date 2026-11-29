@@ -1,0 +1,11 @@
+# Include under rest_command: !include retro_clock_rest_commands.yaml
+# Credentials are in HA's secrets.yaml, never in Git or a dashboard URL.
+retro_clock_command:
+  url: !secret retro_clock_gateway_url
+  method: POST
+  headers:
+    X-Clock-Key: !secret retro_clock_key
+  content_type: application/x-www-form-urlencoded
+  timeout: 25
+  payload: >-
+    command={{ command | default('clock') | urlencode }}&target={{ target | default('all', true) | urlencode }}&mode={{ mode | default('text') | urlencode }}&text={{ message | default('') | urlencode }}&duration={{ duration | default(60) | int }}&interval={{ interval | default(1000) | int }}&speed={{ speed | default(80) | int }}&id={{ animation_id | default('01') | urlencode }}&stop={{ stop | default(false) | bool | int }}&brightness={{ brightness | default(0) | int }}&on={{ on | default(true) | bool | int }}

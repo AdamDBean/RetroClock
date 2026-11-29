@@ -1,0 +1,7 @@
+{
+  "YAML_parse": "PASS",
+  "templates_and_URL_encoding": "PASS",
+  "automation": "two time triggers plus Monday-Friday condition",
+  "Home_Assistant_runtime": "NOT TESTED",
+  "device_API": "NOT TESTED"
+}

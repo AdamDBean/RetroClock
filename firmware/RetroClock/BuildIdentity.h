@@ -1,0 +1,2 @@
+#pragma once
+#define CLOCK_BUILD "cb61d13545bfe80dec54fde374f118ce40db240027bbadc2c61a7ee403208cc5"

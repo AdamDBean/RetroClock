@@ -1,0 +1,56 @@
+{
+  "alias": "Retro Clocks - Brightness",
+  "description": "0 is minimum intensity, not power off. If scheduled, updates the current day/night level.",
+  "icon": "mdi:clock-digital",
+  "mode": "queued",
+  "max": 10,
+  "fields": {
+    "target": {
+      "name": "Clocks",
+      "description": "all, local, exact friendly name, MAC, or comma-separated MACs. Unknown targets are rejected.",
+      "selector": {
+        "text": {}
+      },
+      "required": false,
+      "default": "all"
+    },
+    "brightness": {
+      "name": "Brightness",
+      "description": "MAX7219 intensity 0-15.",
+      "selector": {
+        "number": {
+          "min": 0,
+          "max": 15,
+          "mode": "slider"
+        }
+      },
+      "required": false,
+      "default": 5
+    }
+  },
+  "sequence": [
+    {
+      "action": "rest_command.retro_clock_command",
+      "data": {
+        "command": "brightness",
+        "target": "{{ target | default('all', true) }}",
+        "brightness": "{{ brightness | default(5) | int }}"
+      },
+      "response_variable": "clock_result"
+    },
+    {
+      "if": [
+        {
+          "condition": "template",
+          "value_template": "{{ clock_result.status != 200 or clock_result.content is not mapping or clock_result.content.get('status') != 'ok' }}"
+        }
+      ],
+      "then": [
+        {
+          "stop": "Clock delivery failed or incomplete: {{ clock_result.content | to_json }}",
+          "error": true
+        }
+      ]
+    }
+  ]
+}
