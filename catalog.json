@@ -1,0 +1,55 @@
+{
+  "name": "RetroClock Official Add-Ons",
+  "version": 1,
+  "apps": [
+    {
+      "id": "steam_deal",
+      "kind": "lua",
+      "name": "Steam Price Watch",
+      "desc": "Instant loading animation, 1x full price scroll on tap, alerts below target USD until acked.",
+      "url": "https://raw.githubusercontent.com/AdamDBean/RetroClock/main/apps/steam_deal.lua"
+    },
+    {
+      "id": "holiday_countdown",
+      "kind": "lua",
+      "name": "Event Countdown & Holidays",
+      "desc": "Standalone countdown to Christmas, Thanksgiving, New Year's, or any custom YYYY-MM-DD event.",
+      "url": "https://raw.githubusercontent.com/AdamDBean/RetroClock/main/apps/holiday_countdown.lua"
+    },
+    {
+      "id": "weather_watch",
+      "kind": "lua",
+      "name": "Local Weather (No API Key)",
+      "desc": "Standalone Open-Meteo current temp & condition forecast using lat/lon over Wi-Fi.",
+      "url": "https://raw.githubusercontent.com/AdamDBean/RetroClock/main/apps/weather_watch.lua"
+    },
+    {
+      "id": "kitchen_timer",
+      "kind": "lua",
+      "name": "Visual Kitchen Timer",
+      "desc": "Live countdown progress bar on the matrix; tap to start, pause, or reset with finish alert.",
+      "url": "https://raw.githubusercontent.com/AdamDBean/RetroClock/main/apps/kitchen_timer.lua"
+    },
+    {
+      "id": "printer_monitor",
+      "kind": "plugin",
+      "name": "3D Printer Monitor",
+      "desc": "4-printer OctoPrint, Moonraker/Klipper & PrusaLink dashboard with live progress & finish alerts.",
+      "manifest": "https://raw.githubusercontent.com/AdamDBean/RetroClock/main/plugins/printer_monitor/manifest.json"
+    },
+    {
+      "id": "smoker_ble",
+      "kind": "plugin",
+      "name": "TempSpike Smoker BLE",
+      "desc": "ThermoPro TP96 BLE reader with PSRAM 240-point Meat/Ambient graph & target alarms.",
+      "manifest": "https://raw.githubusercontent.com/AdamDBean/RetroClock/main/plugins/smoker_ble/manifest.json"
+    },
+    {
+      "id": "retro_pad",
+      "kind": "plugin",
+      "name": "Snake Arcade + Web Gamepad",
+      "desc": "Play Snake right on the 32x8 LED clock from your browser or phone D-pad.",
+      "manifest": "https://raw.githubusercontent.com/AdamDBean/RetroClock/main/plugins/retro_pad/manifest.json"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  body{margin:0;padding:16px;background:#0c0f12;color:#e6edf3;font:14px monospace;text-align:center}
+  .dpad{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center;margin:16px auto}
+  button{background:#161c24;color:#ffb347;border:2px solid #ffb347;padding:14px;font:bold 16px monospace;cursor:pointer;user-select:none}
+  button:active{background:#ffb347;color:#0c0f12}
+</style>
+</head>
+<body>
+  <h2 style="color:#ffb347;margin:0 0 6px;">SNAKE ARCADE</h2>
+  <div id="info" style="color:#8b97a6;margin-bottom:12px;">Use buttons or Arrow / WASD keys (watch the Live PiP!)</div>
+  <div style="display:flex;gap:8px;justify-content:center;">
+    <button onclick="send('start')">START / RESET</button>
+    <button onclick="send('stop')">EXIT TO CLOCK</button>
+  </div>
+  <div class="dpad">
+    <div></div><button onclick="send('up')">▲</button><div></div>
+    <button onclick="send('left')">◀</button><button onclick="send('down')">▼</button><button onclick="send('right')">▶</button>
+  </div>
+<script>
+let tok='';
+async function send(p){
+  if(!tok)tok=(await (await fetch('/api/status',{cache:'no-store'})).json()).token||'';
+  const r=await fetch('/api/plugins/msg',{method:'POST',body:new URLSearchParams({_token:tok,id:'retro_pad',payload:p})});
+  if(r.ok){const d=await r.json();document.getElementById('info').textContent=d.status||'';}
+}
+window.addEventListener('keydown',e=>{
+  const map={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'};
+  if(map[e.key]){e.preventDefault();send(map[e.key]);}
+});
+</script>
+</body>
+</html>

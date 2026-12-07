@@ -1,0 +1,8 @@
+{
+  "id": "printer_monitor",
+  "name": "3D Printer Monitor",
+  "desc": "4-slot OctoPrint, Moonraker/Klipper & PrusaLink dashboard with live progress & finish alerts.",
+  "version": "1.0.0",
+  "entry": "index.html",
+  "files": ["manifest.json", "index.html", "app.lua"]
+}

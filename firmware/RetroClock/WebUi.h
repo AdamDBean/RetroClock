@@ -75,12 +75,14 @@ h2{font-size:16px;letter-spacing:1px;line-height:1.4;margin:0;text-transform:upp
 .grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:start}
 .field{margin:16px 0}.field:first-child{margin-top:0}
 label{display:block;margin:0 0 6px}
-input:not([type=checkbox]),select,button,textarea{font:inherit;max-width:100%}
-input:not([type=checkbox]),select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line);background:var(--well);color:var(--ink)}
+input:not([type=checkbox]):not([type=range]),select,button,textarea{font:inherit;max-width:100%}
+input:not([type=checkbox]):not([type=range]),select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line);background:var(--well);color:var(--ink)}
 textarea{font-family:monospace;white-space:pre;line-height:1.3;resize:vertical}
-input[type=range]{appearance:none;min-height:40px;border:0;background:transparent;padding:0;cursor:pointer;accent-color:var(--amber)}
-input[type=range]::-webkit-slider-runnable-track{height:8px;background:var(--well);border:1px solid var(--line)}
-input[type=range]::-webkit-slider-thumb{appearance:none;width:22px;height:26px;background:var(--amber);border:2px solid #000;margin-top:-9px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;border:0;background:transparent;padding:0;margin:4px 0;cursor:pointer;accent-color:var(--amber)}
+input[type=range]::-webkit-slider-runnable-track{height:8px;background:var(--line);border:1px solid var(--ink);border-radius:4px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:24px;background:var(--amber);border:2px solid #000;border-radius:3px;margin-top:-9px}
+input[type=range]::-moz-range-track{height:8px;background:var(--line);border:1px solid var(--ink);border-radius:4px}
+input[type=range]::-moz-range-thumb{width:22px;height:24px;background:var(--amber);border:2px solid #000;border-radius:3px}
 input[type=checkbox]{appearance:none;flex:0 0 20px;width:20px;height:20px;margin:0;border:1px solid var(--line);background:var(--well);display:grid;place-content:center}
 input[type=checkbox]:checked{background:var(--amber);border-color:var(--amber)}
 input[type=checkbox]:checked:before{content:"";width:9px;height:5px;border-left:2px solid #000;border-bottom:2px solid #000;transform:rotate(-45deg) translateY(-1px)}
@@ -99,6 +101,19 @@ summary{cursor:pointer;font-size:13px;padding:10px 0;color:var(--ink)}
 details[open] summary{border-bottom:1px solid var(--line);margin-bottom:14px}
 .footer{display:flex;justify-content:space-between;gap:20px;color:var(--muted);border-top:1px solid var(--line);margin-top:24px;padding-top:14px;line-height:1.7}
 #message{position:sticky;top:10px;background:var(--panel);color:var(--green);border:2px solid var(--green);padding:10px 14px;margin:0 0 18px;display:none;z-index:10;white-space:pre-wrap;box-shadow:var(--card-shadow)}
+.live-bezel{background:#050507;border:2px solid #222;border-radius:6px;padding:8px;box-shadow:inset 0 0 14px #000}
+#liveMatrix{width:100%;height:auto;display:block}
+#livePip{position:fixed;bottom:20px;right:20px;z-index:999;width:340px;max-width:92vw;background:var(--panel);border:var(--card-border);box-shadow:0 12px 32px rgba(0,0,0,.65);display:none;user-select:none}
+#livePipHead{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 10px;background:var(--well);border-bottom:1px solid var(--line);cursor:grab;font-size:11px;font-weight:bold;touch-action:none}
+#livePipHead:active{cursor:grabbing}
+.pip-btn{min-height:24px;padding:2px 8px;font-size:11px;line-height:1.2}
+.apps-wrap{position:relative;display:inline-block}
+.apps-menu{position:absolute;top:100%;left:0;z-index:200;min-width:250px;background:var(--panel);border:var(--card-border);box-shadow:var(--card-shadow);padding:6px;display:none;margin-top:4px}
+.apps-menu.open{display:block}
+.apps-sec{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);padding:6px 8px 3px}
+.apps-item{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:transparent;border:1px solid transparent;color:var(--ink);padding:7px 10px;font-size:12px;min-height:32px;cursor:pointer}
+.apps-item:hover{background:var(--well);border-color:var(--amber);color:var(--amber)}
+.apps-dot{font-size:10px;padding:1px 6px;border:1px solid var(--line)}
 .message-options{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
 .message-options .field{margin:0}
 .message-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
@@ -160,41 +175,56 @@ details[open] summary{border-bottom:1px solid var(--line);margin-bottom:14px}
 <!-- Menu Navigation Tabs -->
 <nav class="retro-nav" role="tablist">
   <button type="button" class="tab-btn active" data-tab="tab-clock"><span class="tab-cursor">▶</span> 1. CLOCK</button>
-  <button type="button" class="tab-btn" data-tab="tab-messages"><span class="tab-cursor">&nbsp;</span> 2. MESSAGES</button>
-  <button type="button" class="tab-btn" data-tab="tab-animations"><span class="tab-cursor">&nbsp;</span> 3. ANIMATIONS</button>
-  <button type="button" class="tab-btn" data-tab="tab-reminders"><span class="tab-cursor">&nbsp;</span> 4. REMINDERS &amp; COUNTDOWN</button>
-  <button type="button" class="tab-btn" data-tab="tab-gateway"><span class="tab-cursor">&nbsp;</span> 5. GATEWAY</button>
-  <button type="button" class="tab-btn" data-tab="tab-config"><span class="tab-cursor">&nbsp;</span> 6. CONFIG</button>
+  <div class="apps-wrap">
+    <button type="button" class="tab-btn" id="appsMenuBtn"><span class="tab-cursor">&nbsp;</span> 2. APPS ▾</button>
+    <div id="appsMenu" class="apps-menu" role="menu">
+      <div class="apps-sec">Installed Apps &amp; Plugins</div>
+      <div id="appsMenuCustom"></div>
+      <div class="apps-sec" style="border-top:1px solid var(--line);margin-top:4px;">Built-In Tools</div>
+      <button type="button" class="apps-item" data-open-tab="tab-messages"><span>Messages &amp; Countdown</span><span class="muted">↗</span></button>
+      <button type="button" class="apps-item" data-open-tab="tab-animations"><span>Animations (16 Slots)</span><span class="muted">↗</span></button>
+      <button type="button" class="apps-item" data-open-tab="tab-integrations"><span>3D Printer / Sync / HA</span><span class="muted">↗</span></button>
+      <a class="apps-item" href="/smoker" style="text-decoration:none;"><span>Smoker (TempSpike)</span><span class="muted">↗</span></a>
+      <div style="border-top:1px solid var(--line);margin-top:4px;padding-top:4px;">
+        <button type="button" class="apps-item" id="openAppsManageBtn" style="color:var(--amber);font-weight:bold;"><span>+ Paste / Manage Apps</span></button>
+      </div>
+    </div>
+  </div>
+  <button type="button" class="tab-btn" data-tab="tab-config"><span class="tab-cursor">&nbsp;</span> 3. SETTINGS</button>
+  <button type="button" id="pipReopenBtn" class="tab-btn" style="display:none;margin-left:auto;border-color:var(--amber);color:var(--amber);">📺 LIVE</button>
 </nav>
 
 <!-- TAB 1: CLOCK & MASTER BRIGHTNESS -->
 <div id="tab-clock" class="tab-panel active">
   <section class="card hero" aria-label="Clock status">
     <div class="screen">
-      <p class="eyebrow" id="clockLabel">Clock / local time</p>
-      <div id="time" class="clock" aria-label="Current clock time">--:--</div>
-      <p id="heroModeText" style="margin-top:10px;font-size:12px;color:var(--muted)">Mode: Clock</p>
+      <p class="eyebrow" id="clockLabel" style="margin-bottom:8px;">Clock / live view</p>
+      <div id="liveDock"><div id="liveCanvasWrap" class="live-bezel"><canvas id="liveMatrix" width="320" height="80"></canvas></div></div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;gap:8px;flex-wrap:wrap;">
+        <span id="time" style="font-size:15px;font-weight:bold;color:var(--screen-color);font-variant-numeric:tabular-nums;">--:--</span>
+        <span id="heroModeText" style="font-size:11px;color:var(--muted);">Mode: Clock</span>
+      </div>
     </div>
     <div>
       <p class="eyebrow">Connection status</p>
       <p id="network" class="network">Connecting to the clock…</p>
       <p id="addresses" class="network muted"></p>
-      <p id="touchReadout" class="network muted" style="margin-top:6px;"></p>
       <div class="target-bar" style="margin:10px 0">
         <span style="font-weight:bold;color:var(--amber)">Sync Targets:</span>
         <span id="clock-pickers-sync" class="clock-pickers-row"></span>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button type="button" id="sync" class="primary">Sync time now ↗</button>
-        <button type="button" id="renameThisClock">Rename this clock ✎</button>
+        <button type="button" id="renameThisClock">Rename clock ✎</button>
+        <button type="button" id="heroFlipPrinter" style="display:none">Flip Clock ↔ Printer</button>
       </div>
     </div>
   </section>
 
-  <!-- Master Dual-Clock Brightness -->
+  <!-- Brightness -->
   <section class="card" aria-label="Master brightness">
-    <div class="section-head"><span class="section-id">BRIGHTNESS</span><h2>Dual-Clock Master Intensity</h2></div>
-    <p>Adjust brightness across selected clocks. Changes broadcast immediately.</p>
+    <div class="section-head"><span class="section-id">BRIGHTNESS</span><h2 id="briTitle">Display Brightness</h2></div>
+    <p class="muted" id="briSub">Adjust display brightness immediately.</p>
     <div class="target-bar">
       <span style="font-weight:bold;color:var(--amber)">Target Clocks:</span>
       <span id="clock-pickers-bri" class="clock-pickers-row"></span>
@@ -331,7 +361,11 @@ details[open] summary{border-bottom:1px solid var(--line);margin-bottom:14px}
     <div class="field"><label for="zonePreset">Timezone</label><select id="zonePreset"><option value="EST5EDT,M3.2.0,M11.1.0">US Eastern (auto DST)</option><option value="CST6CDT,M3.2.0,M11.1.0">US Central (auto DST)</option><option value="MST7MDT,M3.2.0,M11.1.0">US Mountain (auto DST)</option><option value="PST8PDT,M3.2.0,M11.1.0">US Pacific (auto DST)</option><option value="MST7">Arizona (no DST)</option><option value="UTC0">UTC</option><option value="custom">Custom POSIX rule</option></select></div>
     <div class="field"><label for="tz">Timezone rule</label><input id="tz" name="tz" maxlength="79" required value="EST5EDT,M3.2.0,M11.1.0" spellcheck="false"></div>
     <div class="field"><label for="offset">Horizontal position <span class="units">/ pixels</span></label><input id="offset" name="offset" type="number" min="-2" max="2" step="1" value="1" required><small>Positive moves toward minutes; negative toward hours.</small></div>
-    <details><summary>Advanced: display orientation</summary><div class="field"><label for="rotation">Rotate each 8×8 tile</label><select id="rotation" name="rotation"><option value="0">0°</option><option value="1">90° clockwise</option><option value="2">180°</option><option value="3">270° clockwise</option></select></div><label class="check"><input type="checkbox" id="reverse" name="reverse">Reverse tile order</label><label class="check"><input type="checkbox" id="mx" name="mx">Mirror each tile horizontally</label><label class="check"><input type="checkbox" id="my" name="my">Mirror each tile vertically</label></details>
+    <input type="hidden" id="rotation" name="rotation" value="0">
+    <input type="checkbox" id="reverse" name="reverse" checked style="display:none">
+    <input type="checkbox" id="mx" name="mx" checked style="display:none">
+    <input type="checkbox" id="my" name="my" checked style="display:none">
+    <label class="check"><input type="checkbox" id="flip180">Flip display 180° (upside down)</label>
     <div class="message-actions"><button type="submit" class="primary">Apply &amp; save display settings ↗</button></div>
   </form>
 </div>
@@ -368,34 +402,6 @@ details[open] summary{border-bottom:1px solid var(--line);margin-bottom:14px}
     <div class="message-actions"><button type="submit" class="primary">Send to selected clocks ↗</button><button type="button" id="returnClock">Return to clock</button></div>
     <small>Dispatches to targeted clocks simultaneously.</small>
   </form>
-</div>
-
-<!-- TAB 3: ANIMATIONS -->
-<div id="tab-animations" class="tab-panel">
-  <section class="card" id="animCard">
-    <div class="section-head"><span class="section-id">03</span><h2>Numbered Animations</h2></div>
-    <p>Play 32×8 LED animations from the library (slots 01–16). Supports virtually unlimited frames via flash streaming, continuous loops or play-once with automatic return to clock.</p>
-    <div class="target-bar">
-      <span style="font-weight:bold;color:var(--amber)">Target Clocks:</span>
-      <span id="clock-pickers-anim" class="clock-pickers-row"></span>
-    </div>
-    <div class="matrix-preview">
-      <div style="width:100%;display:flex;justify-content:space-between;margin-bottom:8px"><span style="font-size:11px;letter-spacing:1px;color:var(--amber);text-transform:uppercase" id="animPreviewLabel">SIMULATED PREVIEW · 32×8 LED Matrix</span><span style="font-size:11px;color:var(--muted)" id="animPreviewMeta">FPS: 2 · LOOP: 1</span></div>
-      <canvas id="matrixCanvas" class="matrix-canvas" width="640" height="160"></canvas>
-    </div>
-    <label style="margin-top:14px;font-weight:bold">Select Animation Slot (01–16):</label>
-    <div class="gallery-grid" id="galleryGrid"></div>
-    <div class="message-actions" style="margin:14px 0"><button type="button" id="playSelectedAnim" class="primary">Play on selected clocks ↗</button><button type="button" id="stopAnim">Stop animation &amp; restore clock</button></div>
-    <details><summary>View / Edit RETROANIM/1 source code for active slot</summary>
-      <div class="field" style="margin-top:12px"><label for="animSource">RETROANIM/1 Script</label><textarea id="animSource" rows="14" spellcheck="false" placeholder="RETROANIM/1&#10;ID 01&#10;NAME EXAMPLE&#10;FPS 2&#10;LOOP 1&#10;FRAME&#10;................................&#10;END&#10;ENDANIM"></textarea></div>
-      <div id="animParseResult" style="display:none;margin-bottom:12px;font-size:12px;font-weight:bold"></div>
-      <div class="message-actions"><button type="button" id="previewAnimSource">Validate &amp; preview</button><button type="button" id="saveAnimSource" class="primary">Save to clock memory</button></div>
-    </details>
-  </section>
-</div>
-
-<!-- TAB 4: REMINDERS & COUNTDOWN -->
-<div id="tab-reminders" class="tab-panel">
   <!-- Section 04A: Custom Countdown & Holiday Celebrations -->
   <form id="countdownForm" class="card">
     <div class="section-head"><span class="section-id">04A</span><h2>Event Countdown &amp; Holiday Celebrations</h2></div>
@@ -492,56 +498,282 @@ details[open] summary{border-bottom:1px solid var(--line);margin-bottom:14px}
   </form>
 </div>
 
-<!-- TAB 5: GATEWAY & LINKED CLOCKS -->
-<div id="tab-gateway" class="tab-panel">
-  <section class="card" id="gatewayCard">
-    <div class="section-head"><span class="section-id">01</span><h2>Linked Clocks &amp; Gateway</h2></div>
-    <p>One unified gateway manages all clocks on your home network. Enrolled clocks are saved in the gateway's hardware memory and survive browser restarts.</p>
-    <div class="clock-list" id="clockList"><p class="muted">Loading clock registry…</p></div>
-    <div class="message-actions"><button type="button" id="scanClocks" class="primary">Scan for clocks on LAN ↗</button><button type="button" id="refreshClocks">Check status</button></div>
-    <div id="discoveredBox" style="display:none;margin-top:16px;background:var(--well);border:1px solid var(--amber);padding:14px"><p style="color:var(--amber);margin:0 0 10px;font-weight:bold">Discovered Clocks on Network:</p><div id="discoveredList"></div></div>
-    <details><summary>Manual fallback: Add clock by address</summary>
-      <div class="field"><label for="manualHost">Clock address or hostname</label><input id="manualHost" placeholder="192.168.1.112 or retro-clock-4ec0.local" spellcheck="false"></div>
-      <div class="field"><label for="manualName">Friendly name</label><input id="manualName" placeholder="e.g. Basement Gaming Room" maxlength="32"></div>
-      <div class="field"><label for="manualKey">Integration key (optional if pairing on LAN)</label><input id="manualKey" placeholder="32-character hex key" spellcheck="false"></div>
-      <button type="button" id="manualAdd">Add to registry</button>
+<!-- TAB 3: ANIMATIONS -->
+<div id="tab-animations" class="tab-panel">
+  <section class="card" id="animCard">
+    <div class="section-head"><span class="section-id">03</span><h2>Numbered Animations</h2></div>
+    <p>Play 32×8 LED animations from the library (slots 01–16). Supports virtually unlimited frames via flash streaming, continuous loops or play-once with automatic return to clock.</p>
+    <div class="target-bar">
+      <span style="font-weight:bold;color:var(--amber)">Target Clocks:</span>
+      <span id="clock-pickers-anim" class="clock-pickers-row"></span>
+    </div>
+    <div class="matrix-preview">
+      <div style="width:100%;display:flex;justify-content:space-between;margin-bottom:8px"><span style="font-size:11px;letter-spacing:1px;color:var(--amber);text-transform:uppercase" id="animPreviewLabel">SIMULATED PREVIEW · 32×8 LED Matrix</span><span style="font-size:11px;color:var(--muted)" id="animPreviewMeta">FPS: 2 · LOOP: 1</span></div>
+      <canvas id="matrixCanvas" class="matrix-canvas" width="640" height="160"></canvas>
+    </div>
+    <label style="margin-top:14px;font-weight:bold">Select Animation Slot (01–16):</label>
+    <div class="gallery-grid" id="galleryGrid"></div>
+    <div class="message-actions" style="margin:14px 0"><button type="button" id="playSelectedAnim" class="primary">Play on selected clocks ↗</button><button type="button" id="stopAnim">Stop animation &amp; restore clock</button></div>
+    <details><summary>View / Edit RETROANIM/1 source code for active slot</summary>
+      <div class="field" style="margin-top:12px"><label for="animSource">RETROANIM/1 Script</label><textarea id="animSource" rows="14" spellcheck="false" placeholder="RETROANIM/1&#10;ID 01&#10;NAME EXAMPLE&#10;FPS 2&#10;LOOP 1&#10;FRAME&#10;................................&#10;END&#10;ENDANIM"></textarea></div>
+      <div id="animParseResult" style="display:none;margin-bottom:12px;font-size:12px;font-weight:bold"></div>
+      <div class="message-actions"><button type="button" id="previewAnimSource">Validate &amp; preview</button><button type="button" id="saveAnimSource" class="primary">Save to clock memory</button></div>
     </details>
   </section>
 </div>
 
-<!-- TAB 6: CONFIG & SETTINGS -->
-<div id="tab-config" class="tab-panel">
-  <!-- Section 05: Wi-Fi -->
-  <section class="card" aria-label="Smoker">
-    <div class="section-head"><h2>Smoker</h2></div>
-    <a class="button" href="/smoker">Cook graph and clock display settings</a>
+<!-- TAB 4: INTEGRATIONS -->
+<div id="tab-integrations" class="tab-panel">
+  <!-- 3D Printer Status -->
+  <section class="card" aria-label="3D Printer Status">
+    <div class="section-head"><span class="section-id">PRINTER</span><h2>3D Printer Monitor</h2></div>
+    <div id="prLiveBox" class="screen" style="padding:14px;margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <strong id="prLiveState" style="color:var(--amber);font-size:1.1rem;">OFF</strong>
+        <span id="prLivePct" style="font-size:1.1rem;font-weight:bold;">--%</span>
+      </div>
+      <div id="prLiveMeta" class="muted" style="font-size:12px;margin-top:6px;">Printer module is disabled.</div>
+      <div id="prList" style="margin-top:10px;display:flex;flex-direction:column;gap:6px;"></div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+      <button type="button" id="prToggleView" class="primary">Flip Clock ↔ Printer View</button>
+      <button type="button" id="prTestBtn">Test Selected Slot</button>
+    </div>
+    <details id="prSettingsDetails"><summary>Add / Configure 3D Printers (up to 4: Klipper, OctoPrint, PrusaLink, Bambu, Creality)</summary>
+      <form id="printerForm" style="margin-top:12px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="field">
+            <label for="prSlot">Printer Slot</label>
+            <select id="prSlot" name="slot">
+              <option value="0">Printer 1</option>
+              <option value="1">Printer 2</option>
+              <option value="2">Printer 3</option>
+              <option value="3">Printer 4</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="prName">Short Name (for clock ticker)</label>
+            <input id="prName" name="name" maxlength="16" placeholder="Kobra X / Ender 3" spellcheck="false">
+          </div>
+        </div>
+        <div class="field">
+          <label for="prType">Printer / Server Type</label>
+          <select id="prType" name="type">
+            <option value="0">Off</option>
+            <option value="1">Klipper / Moonraker (Fluidd / Mainsail)</option>
+            <option value="2">OctoPrint</option>
+            <option value="3">PrusaLink</option>
+            <option value="4">Bambu Lab (LAN MQTT :8883)</option>
+            <option value="5">Creality OS (Stock K1/K2/V3 :9999)</option>
+          </select>
+        </div>
+        <div style="display:grid;grid-template-columns:2fr 1fr;gap:12px;">
+          <div class="field"><label for="prHost">Printer IP or Hostname</label><input id="prHost" name="host" placeholder="192.168.1.159" spellcheck="false"></div>
+          <div class="field"><label for="prPort">Port</label><input id="prPort" name="port" type="number" min="1" max="65535" value="7125"></div>
+        </div>
+        <div class="field" id="prSerialWrap" style="display:none;"><label for="prSerial">Printer Serial Number (Bambu Lab)</label><input id="prSerial" name="serial" placeholder="01S00A..." spellcheck="false"></div>
+        <div class="field"><label for="prKey" id="prKeyLabel">API Key / LAN Access Code (optional for Moonraker)</label><input id="prKey" name="apiKey" type="password" placeholder="Leave blank if unchanged or not required" autocomplete="off"></div>
+        <div class="field"><label for="prPoll">Poll Interval (seconds)</label><input id="prPoll" name="pollSec" type="number" min="3" max="120" value="10"></div>
+        <label class="check"><input type="checkbox" id="prNotifyStart" name="notifyStart" checked>Scroll "PRINT STARTED!" when a print begins</label>
+        <label class="check"><input type="checkbox" id="prNotifyDone" name="notifyDone" checked>Scroll "PRINT COMPLETE!" when finished</label>
+        <label class="check"><input type="checkbox" id="prAutoSwitch" name="autoSwitch">Auto-switch clock to Printer View when printing starts</label>
+        <label class="check"><input type="checkbox" id="prTouchFlip" name="touchFlip" checked>Single-tap touch pad (GPIO7) flips Clock ↔ Printer View</label>
+        <button type="submit" class="primary">Save Printer Settings</button>
+      </form>
+    </details>
   </section>
 
-  <form id="wifi" class="card"><div class="section-head"><span class="section-id">05</span><h2>Wi-Fi network settings</h2></div>
+  <!-- Multi-Clock Gateway -->
+  <section class="card" id="gatewayCard">
+    <div class="section-head"><span class="section-id">GATEWAY</span><h2>Multi-Clock Sync</h2></div>
+    <p class="muted">Optional: link multiple Retro Clocks on your Wi-Fi to control them together.</p>
+    <div class="clock-list" id="clockList"><p class="muted">Loading clock registry…</p></div>
+    <div class="message-actions"><button type="button" id="scanClocks" class="primary">Scan for clocks on LAN ↗</button><button type="button" id="refreshClocks">Check status</button></div>
+    <div id="discoveredBox" style="display:none;margin-top:16px;background:var(--well);border:1px solid var(--amber);padding:14px"><p style="color:var(--amber);margin:0 0 10px;font-weight:bold">Discovered Clocks on Network:</p><div id="discoveredList"></div></div>
+    <details><summary>Manual fallback: Add clock by address</summary>
+      <div class="field"><label for="manualHost">Clock address or hostname</label><input id="manualHost" placeholder="192.168.1.112 or prototype-2.local" spellcheck="false"></div>
+      <div class="field"><label for="manualName">Friendly name</label><input id="manualName" placeholder="e.g. Office Clock" maxlength="32"></div>
+      <div class="field"><label for="manualKey">Integration key (optional if pairing on LAN)</label><input id="manualKey" placeholder="32-character hex key" spellcheck="false"></div>
+      <button type="button" id="manualAdd">Add to registry</button>
+    </details>
+  </section>
+
+  <!-- Home Assistant -->
+  <section class="card" id="haCard">
+    <div class="section-head"><span class="section-id">HA API</span><h2>Home Assistant REST API</h2></div>
+    <details><summary>View Endpoints &amp; API Key</summary>
+      <div class="field" style="margin-top:10px;"><label for="haEndpoint">Message Endpoint</label><input id="haEndpoint" readonly spellcheck="false"></div>
+      <div class="field"><label for="haAnimEndpoint">Animation Endpoint</label><input id="haAnimEndpoint" readonly spellcheck="false"></div>
+      <div class="field"><label for="haKey">Integration API Key</label><input id="haKey" readonly spellcheck="false" placeholder="Tap Reveal key below to view"></div>
+      <button type="button" id="revealKey">Reveal integration key</button>
+    </details>
+  </section>
+
+  <!-- Smoker -->
+  <section class="card" aria-label="Smoker">
+    <div class="section-head"><span class="section-id">SMOKER</span><h2>TempSpike Smoker Mode</h2></div>
+    <p class="muted">Optional wireless TempSpike probe receiver &amp; cook graph.</p>
+    <a class="button" href="/smoker">Open Smoker Settings &amp; Graph ↗</a>
+  </section>
+</div>
+
+<!-- TAB 5: SETTINGS -->
+<div id="tab-config" class="tab-panel">
+  <form id="wifi" class="card"><div class="section-head"><span class="section-id">WI-FI</span><h2>Wi-Fi Network Settings</h2></div>
     <p>Connect this clock to your home Wi-Fi network. Credentials are saved in non-volatile flash.</p>
     <div class="field"><label for="ssid">Network name (SSID)</label><input id="ssid" name="ssid" maxlength="32" required placeholder="MyHomeWiFi" autocomplete="off" spellcheck="false"></div>
     <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" maxlength="64" placeholder="Leave empty for open networks" autocomplete="current-password"></div>
     <button type="submit" class="primary">Connect &amp; save Wi-Fi</button>
   </form>
 
-  <!-- Section 06: Home Assistant -->
-  <section class="card" id="haCard"><div class="section-head"><span class="section-id">06</span><h2>Home Assistant REST API</h2></div>
-    <p>Send messages, animations, and brightness commands via Home Assistant <code>rest_command</code>.</p>
-    <div class="field"><label for="haEndpoint">Message Endpoint</label><input id="haEndpoint" readonly spellcheck="false"></div>
-    <div class="field"><label for="haAnimEndpoint">Animation Endpoint</label><input id="haAnimEndpoint" readonly spellcheck="false"></div>
-    <div class="field"><label for="haKey">Integration API Key</label><input id="haKey" readonly spellcheck="false" placeholder="Tap Reveal key below to view"></div>
-    <button type="button" id="revealKey">Reveal integration key</button>
-  </section>
+  <form id="touchForm" class="card" aria-label="Touch Inputs & Sensitivity">
+    <div class="section-head"><span class="section-id">TOUCH</span><h2>Touch Pads &amp; Sensitivity (GPIO)</h2></div>
+    <p class="muted">Configure up to 4 capacitive touch pads. Lower threshold % = higher sensitivity.</p>
+    <div id="touchReadout" class="screen" style="padding:10px 12px;margin-bottom:12px;font-size:12px;">Waiting for touch telemetry…</div>
+    <div id="touchPadRows" style="display:grid;gap:10px;margin-bottom:12px;"></div>
+    <div class="message-actions">
+      <button type="submit" class="primary">Save Touch Settings</button>
+      <button type="button" id="touchCalBtn">Recalibrate Baselines</button>
+    </div>
+  </form>
 
-  <!-- Section 07: Over-The-Air Firmware Update -->
-  <section class="card" id="otaCard"><div class="section-head"><span class="section-id">07</span><h2>Over-The-Air Firmware Update</h2></div>
-    <p>Upload a compiled <code>firmware.bin</code> over Wi-Fi without needing a USB cable. The clock verifies the binary before flashing and reboots automatically.</p>
+  <section class="card" id="otaCard"><div class="section-head"><span class="section-id">OTA</span><h2>Over-The-Air Firmware Update</h2></div>
+    <p>Upload a compiled <code>firmware.bin</code> over Wi-Fi without needing a USB cable.</p>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0;">
       <input type="file" id="otaFile" accept=".bin" style="background:var(--bg);color:var(--text);border:1px solid var(--line);padding:7px 10px;border-radius:4px;font-family:inherit;font-size:12px;flex:1;min-width:200px;">
       <button type="button" class="btn" id="otaBtn" style="border-color:var(--amber);color:var(--amber);">Upload &amp; Flash OTA</button>
     </div>
     <div id="otaStatus" style="font-size:12px;color:var(--muted);min-height:18px;"></div>
   </section>
+</div>
+
+<!-- DYNAMIC APPLET VIEW / CONFIG -->
+<div id="tab-app-view" class="tab-panel">
+  <section class="card">
+    <div class="section-head"><span class="section-id" id="avIdBadge">APP</span><h2 id="avTitle">Applet</h2></div>
+    <p class="muted" id="avDesc"></p>
+    <div class="screen" style="padding:12px 14px;margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <strong id="avStatus" style="color:var(--amber)">Idle</strong>
+        <span id="avRunBadge" class="badge badge-offline">OFF</span>
+      </div>
+      <div id="avError" style="color:var(--error);font-size:12px;margin-top:6px;display:none;"></div>
+      <pre id="avLogs" class="muted" style="font-size:11px;margin:8px 0 0;white-space:pre-wrap;display:none;"></pre>
+    </div>
+    <div class="toggles" style="border-top:1px solid var(--line);padding-top:10px;">
+      <label class="check"><input type="checkbox" id="avEnabled">Enabled (runs automatically)</label>
+      <label class="check"><input type="checkbox" id="avPinTap">Run on Top Touch Tap (GPIO7)</label>
+    </div>
+    <div class="message-actions" style="margin-bottom:16px;">
+      <button type="button" id="avOpenUiBtn" class="primary" style="display:none;">Open Plugin UI 🧩</button>
+      <button type="button" id="avTriggerBtn" class="primary">Run / Trigger Now ▶</button>
+      <button type="button" id="avEditCodeBtn">Edit Code ✎</button>
+      <button type="button" id="avDeleteBtn">Delete App</button>
+    </div>
+    <form id="avConfigForm" style="border-top:1px solid var(--line);padding-top:14px;display:none;">
+      <h3 style="margin:0 0 10px;font-size:14px;color:var(--amber);">App Settings</h3>
+      <div id="avInputs"></div>
+      <button type="submit" class="primary">Save Settings</button>
+    </form>
+  </section>
+</div>
+
+<!-- TIER-2 PLUGIN DASHBOARD VIEW -->
+<div id="tab-plugin-view" class="tab-panel">
+  <section class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="section-id" id="pvBadge">PLUGIN</span>
+        <h2 id="pvTitle" style="margin:0;">Plugin</h2>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" id="pvReloadBtn">Reload ↻</button>
+        <a id="pvNewTabBtn" class="tab-btn" target="_blank" style="text-decoration:none;border:1px solid var(--line);">Open Tab ↗</a>
+        <button type="button" id="pvCfgBtn" style="display:none;">Lua &amp; Settings ⚙</button>
+        <button type="button" id="pvDelBtn">Uninstall</button>
+      </div>
+    </div>
+    <iframe id="pvFrame" style="width:100%;min-height:460px;border:1px solid var(--line);background:#0c0f12;" title="Plugin Dashboard"></iframe>
+  </section>
+</div>
+
+<!-- PASTE / MANAGE APPLETS -->
+<div id="tab-apps-manage" class="tab-panel">
+  <form id="amSaveForm" class="card">
+    <div class="section-head"><span class="section-id">APP CODE</span><h2>Paste or Edit Applet (Lua)</h2></div>
+    <p>Paste Hubitat-style applet code below and click Save—no compiling or reboot required!</p>
+    <div class="field">
+      <label for="amId">App ID (leave blank to auto-name from <code>-- @name</code>)</label>
+      <input id="amId" name="id" maxlength="20" placeholder="e.g. weather" spellcheck="false">
+    </div>
+    <div class="field">
+      <label for="amCode">Lua Applet Code</label>
+      <textarea id="amCode" name="code" rows="16" spellcheck="false" placeholder="-- @name My Applet&#10;-- @desc What it does&#10;-- @input msg text &quot;Message&quot; &quot;HELLO!&quot;&#10;&#10;function onTrigger()&#10;  clock.scroll(app.cfg(&quot;msg&quot;), 40)&#10;end"></textarea>
+    </div>
+    <div class="message-actions">
+      <button type="button" id="amSaveTrigBtn" class="primary">Save &amp; Trigger ▶</button>
+      <button type="submit">Save Only</button>
+      <button type="button" id="amSaveOpenBtn">Save &amp; Open App ↗</button>
+      <button type="button" id="amTrigNowBtn">Trigger ▶</button>
+      <button type="button" id="amCopyAiBtn">Copy AI Prompt Cheat-Sheet 📋</button>
+    </div>
+    <div id="amLiveBox" style="margin-top:12px;padding:10px 12px;border:1px solid var(--line);background:var(--well);display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span style="font-size:11px;color:var(--muted);">LIVE STATUS: <strong id="amLiveStatus" style="color:var(--amber);">—</strong></span>
+        <span id="amLiveBadge" class="badge badge-offline">OFF</span>
+      </div>
+      <div id="amLiveError" style="color:var(--error);font-size:12px;margin-top:6px;display:none;"></div>
+      <pre id="amLiveLogs" class="muted" style="font-size:11px;margin:6px 0 0;white-space:pre-wrap;display:none;"></pre>
+    </div>
+    <div id="amAiWrap" style="display:none;margin-top:12px;">
+      <label for="amAiBox" class="muted">AI Prompt Cheat-Sheet (paste into ChatGPT / Gemini / Claude):</label>
+      <textarea id="amAiBox" rows="8" readonly spellcheck="false"></textarea>
+    </div>
+  </form>
+
+  <section class="card">
+    <div class="section-head"><span class="section-id">GITHUB / PACKAGES</span><h2>Install Plugin or Applet (GitHub / Folder)</h2></div>
+    <p class="muted">Install <strong>Tier-2 Packaged Plugins</strong> (custom web UI + Lua) or <strong>Tier-1 Lua Applets</strong> straight over Wi-Fi, or upload a local plugin folder from your computer.</p>
+    <div class="field">
+      <label for="ghCatalogUrl">GitHub Catalog or Raw File URL (<code>catalog.json</code>, <code>manifest.json</code>, or <code>.lua</code>)</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input id="ghCatalogUrl" style="flex:1;min-width:220px;" value="https://raw.githubusercontent.com/AdamDBean/RetroClock/main/catalog.json" placeholder="https://raw.githubusercontent.com/user/repo/main/catalog.json" spellcheck="false">
+        <button type="button" id="ghFetchBtn" class="primary">Browse Catalog</button>
+        <button type="button" id="ghInstallUrlBtn">Install URL</button>
+      </div>
+    </div>
+    <div id="ghCatalogList" class="clock-list" style="margin-bottom:12px;"></div>
+    <div style="border-top:1px solid var(--line);padding-top:12px;margin-top:8px;">
+      <label class="muted" style="display:block;margin-bottom:6px;">Local Plugin Folder Upload (select folder containing <code>manifest.json</code> + <code>index.html</code> + optional <code>app.lua</code>):</label>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <input type="file" id="plFolderInput" webkitdirectory multiple style="max-width:300px;">
+        <button type="button" id="plFolderBtn">Upload Plugin Folder</button>
+        <span id="plUploadStatus" class="muted" style="font-size:12px;"></span>
+      </div>
+    </div>
+    <div style="border-top:1px solid var(--line);padding-top:12px;margin-top:12px;">
+      <div class="muted" style="font-size:11px;margin-bottom:6px;text-transform:uppercase;letter-spacing:1px;">Installed Packaged Plugins</div>
+      <div id="plInstalledList" class="clock-list"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="section-head"><span class="section-id">STARTERS</span><h2>Starter Applet Library</h2></div>
+    <p class="muted">1-click install or reset built-in Lua starter applets:</p>
+    <div id="amStarterList" class="clock-list"></div>
+  </section>
+</div>
+
+<div id="livePip" role="dialog" aria-label="Live Clock View">
+  <div id="livePipHead">
+    <span style="color:var(--amber)">● LIVE VIEW</span>
+    <div style="display:flex;gap:4px;">
+      <button type="button" id="pipSizeBtn" class="pip-btn" title="Cycle PiP size">M</button>
+      <button type="button" id="pipDockBtn" class="pip-btn" title="Return to Clock tab">↖</button>
+      <button type="button" id="pipCloseBtn" class="pip-btn" title="Close PiP">✕</button>
+    </div>
+  </div>
+  <div id="livePipBody" style="padding:8px;"></div>
 </div>
 
 <footer class="footer"><div>Retro LED Clock · Multi-Clock Gateway v2.0</div><div id="footerStatus">Dual-Clock Ready</div></footer>
@@ -551,24 +783,39 @@ details[open] summary{border-bottom:1px solid var(--line);margin-bottom:14px}
 const $=id=>document.getElementById(id);
 let token='',loaded=false,currentAnimSlot='01',simInterval=null,brightnessDebounce=null;
 
-// Navigation Tabs
-document.querySelectorAll('.tab-btn').forEach(btn=>{
-  btn.onclick=()=>{
-    const target=btn.dataset.tab;
-    document.querySelectorAll('.tab-btn').forEach(b=>{
-      b.classList.remove('active');
-      const cur=b.querySelector('.tab-cursor');
-      if(cur)cur.innerHTML='&nbsp;';
-    });
+// Navigation Tabs & Apps Dropdown
+function switchToTab(target,isAppTab){
+  document.querySelectorAll('.tab-btn[data-tab],#appsMenuBtn').forEach(b=>{
+    b.classList.remove('active');
+    const cur=b.querySelector('.tab-cursor');
+    if(cur)cur.innerHTML='&nbsp;';
+  });
+  const btn=isAppTab?$('appsMenuBtn'):document.querySelector(`.tab-btn[data-tab="${target}"]`);
+  if(btn){
     btn.classList.add('active');
     const cur=btn.querySelector('.tab-cursor');
     if(cur)cur.textContent='▶';
-
-    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
-    const panel=$(target);
-    if(panel)panel.classList.add('active');
-  };
+  }
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  const panel=$(target);
+  if(panel)panel.classList.add('active');
+  if($('appsMenu'))$('appsMenu').classList.remove('open');
+  if(typeof syncLivePip==='function')syncLivePip(target);
+}
+document.querySelectorAll('.tab-btn[data-tab]').forEach(btn=>{
+  btn.onclick=()=>switchToTab(btn.dataset.tab,false);
 });
+if($('appsMenuBtn'))$('appsMenuBtn').onclick=e=>{
+  e.stopPropagation();
+  if($('appsMenu'))$('appsMenu').classList.toggle('open');
+};
+document.addEventListener('click',e=>{
+  if($('appsMenu')&&!e.target.closest('.apps-wrap'))$('appsMenu').classList.remove('open');
+});
+document.querySelectorAll('[data-open-tab]').forEach(btn=>{
+  btn.onclick=()=>switchToTab(btn.dataset.openTab,true);
+});
+if($('openAppsManageBtn'))$('openAppsManageBtn').onclick=()=>openAppsManage();
 
 // Retro Theme Switching
 function applyTheme(theme){
@@ -677,7 +924,7 @@ async function status(){
   try{
     const r=await fetch('/api/status',{cache:'no-store'});
     if(!r.ok)throw Error('Status unavailable');
-    const s=await r.json();token=s.token;
+    const s=await r.json();token=s.token;lastUiMode=s.mode||'clock';
     $('clockFriendlyLabel').textContent=s.name||'Prototype 1';
     $('clockLabel').textContent=(s.name||'Clock')+' / local time';
     $('time').textContent=s.time;
@@ -685,10 +932,17 @@ async function status(){
     const localUrl='http://'+s.hostname+'.local';
     const ipUrl=s.ip?('http://'+s.ip):'';
     $('addresses').innerHTML=(s.ip?`URL: <a href="${localUrl}" style="color:var(--amber)">${localUrl}</a> · <a href="${ipUrl}" style="color:var(--ink)">${ipUrl}</a>`:'')+(s.ap?`<br>Setup AP: ${s.apName} (http://192.168.4.1)`:'');
-    if($('touchReadout')&&s.touchPin>=0){
-      const sign=s.touchPct>=0?'+':'';
-      $('touchReadout').textContent=`Touch GPIO${s.touchPin}: ${s.touchRaw} / base ${s.touchBase} (${sign}${s.touchPct}%)`+(s.touchActive?' — TOUCHED!':'');
-      $('touchReadout').style.color=s.touchActive?'var(--green)':'var(--muted)';
+    if($('touchReadout')&&Array.isArray(s.touchPads)){
+      const activePads=s.touchPads.filter(p=>p.pin>=0);
+      if(!activePads.length){$('touchReadout').innerHTML='<span class="muted">No touch pads enabled.</span>';}
+      else{
+        $('touchReadout').innerHTML=activePads.map(p=>{
+          const sign=p.pct>=0?'+':'';
+          const col=p.active?'var(--green)':'var(--muted)';
+          return `<div style="color:${col};display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><strong>Pad ${p.slot+1} (GPIO${p.pin}, ${p.sens}%)</strong><span>${p.raw} / base ${p.base} (${sign}${p.pct}%)${p.active?' — TOUCHED!':''}</span></div>`;
+        }).join('');
+      }
+      if(!loaded && typeof renderTouchPadForm==='function')renderTouchPadForm(s.touchPads);
     }
     $('haEndpoint').value=(s.ip?'http://'+s.ip:location.origin)+'/api/message';
     $('haAnimEndpoint').value=(s.ip?'http://'+s.ip:location.origin)+'/api/animation';
@@ -734,9 +988,14 @@ async function status(){
       $('cdPreviewRem').textContent = s.cdRemPreview || '';
     }
 
+    if(s.printer && typeof updatePrinterUi==='function')updatePrinterUi(s.printer);
+    if(s.apps && typeof renderAppsMenu==='function')renderAppsMenu(s.apps);
+    if($('heroFlipPrinter'))$('heroFlipPrinter').style.display=(s.printer&&s.printer.enabled)?'inline-flex':'none';
     if(!loaded){
+      if(s.printer && typeof loadPrinterForm==='function')loadPrinterForm(s.printer);
       for(const id of ['brightness','rotation','tz','offset'])$(id).value=s[id];
       for(const id of ['on','h24','zero','blink','reverse','mx','my'])$(id).checked=s[id];
+      if($('flip180'))$('flip180').checked=(!s.reverse && !s.mx && !s.my && Number(s.rotation)===0);
       $('quickBrightness').value=s.brightness;
       if($('quickLevel'))$('quickLevel').textContent=s.brightness;
       if($('level'))$('level').textContent=s.brightness;
@@ -795,6 +1054,10 @@ async function post(path,data){
 let enrolledClocks=[];
 
 function renderClockPickers(){
+  const multi=enrolledClocks && enrolledClocks.length>1;
+  document.querySelectorAll('.target-bar').forEach(tb=>{tb.style.display=multi?'flex':'none';});
+  if($('briTitle'))$('briTitle').textContent=multi?'Dual-Clock Master Intensity':'Display Brightness';
+  if($('briSub'))$('briSub').textContent=multi?'Adjust brightness across selected clocks. Changes broadcast immediately.':'Adjust display brightness immediately.';
   const groups=['sync','bri','config','msg','anim','reminder','sched','cd'];
   groups.forEach(g=>{
     const el=$('clock-pickers-'+g);
@@ -1269,6 +1532,595 @@ if(otaBtn&&otaFile){
   };
 }
 
+let lastPrinterData=null;
+function syncPrinterTypeFields(){
+  const t=Number($('prType')?$('prType').value:0);
+  if($('prSerialWrap'))$('prSerialWrap').style.display=(t===4)?'block':'none';
+  if($('prKeyLabel'))$('prKeyLabel').textContent=(t===4)?'8-Digit LAN Access Code (Bambu Lab)':(t===2||t===3)?'API Key':'API Key (optional for Moonraker)';
+}
+function loadPrinterSlot(slotIdx){
+  if(!lastPrinterData||!lastPrinterData.slots)return;
+  const sl=lastPrinterData.slots[slotIdx]||lastPrinterData.slots[0];
+  if(!sl||!$('prType'))return;
+  $('prType').value=sl.type;
+  if($('prName'))$('prName').value=sl.name||('Printer '+(slotIdx+1));
+  $('prHost').value=sl.host||'';
+  $('prPort').value=sl.port||7125;
+  $('prSerial').value=sl.serial||'';
+  $('prKey').value='';
+  syncPrinterTypeFields();
+}
+function updatePrinterUi(p){
+  if(!p||!$('prLiveState'))return;
+  lastPrinterData=p;
+  const slots=(p.slots||[]).filter(x=>x.enabled);
+  if(!p.enabled||!slots.length){
+    $('prLiveState').textContent='OFF';
+    $('prLivePct').textContent='--%';
+    $('prLiveMeta').textContent='No printers enabled. Add one below!';
+    if($('prList'))$('prList').innerHTML='';
+    return;
+  }
+  const primary=slots.find(x=>x.state==='PRINTING'||x.state==='PAUSED')||slots[0];
+  $('prLiveState').textContent=(slots.length>1?(primary.name+': '):'')+(primary.online?primary.state:'OFFLINE')+(p.viewActive?' [ON CLOCK]':'');
+  $('prLivePct').textContent=primary.online?(primary.progress+'%'):'--%';
+  let meta=primary.typeName+' ('+primary.host+':'+primary.port+')';
+  if(primary.online){
+    if(primary.remainingMin>=0)meta+=' · ~'+primary.remainingMin+'m left';
+    if(primary.filename)meta+=' · '+primary.filename;
+  }else if(primary.lastError){
+    meta+=' · '+primary.lastError;
+  }
+  $('prLiveMeta').textContent=meta;
+  if($('prList')){
+    $('prList').innerHTML=slots.map(x=>{
+      const st=x.online?(x.state+' '+x.progress+'%'+(x.remainingMin>=0?' (~'+x.remainingMin+'m)':'')):('OFFLINE'+(x.lastError?' · '+x.lastError:''));
+      return `<div style="display:flex;justify-content:space-between;font-size:12px;border-top:1px solid var(--line);padding-top:4px;"><span><strong>${x.name}</strong> <span class="muted">(${x.host}:${x.port})</span></span><span style="color:${x.online?'var(--amber)':'var(--muted)'}">${st}</span></div>`;
+    }).join('');
+  }
+}
+function loadPrinterForm(p){
+  if(!p||!$('prType'))return;
+  lastPrinterData=p;
+  const idx=Number($('prSlot')?$('prSlot').value:0);
+  loadPrinterSlot(idx);
+  $('prPoll').value=p.pollSec||10;
+  $('prNotifyStart').checked=!!p.notifyStart;
+  $('prNotifyDone').checked=!!p.notifyDone;
+  $('prAutoSwitch').checked=!!p.autoSwitch;
+  $('prTouchFlip').checked=!!p.touchFlip;
+}
+if($('prSlot'))$('prSlot').addEventListener('change',()=>loadPrinterSlot(Number($('prSlot').value)));
+if($('prType'))$('prType').addEventListener('change',()=>{
+  const ports={0:7125,1:7125,2:80,3:80,4:8883,5:9999};
+  const t=Number($('prType').value);
+  if($('prPort')&&ports[t])$('prPort').value=ports[t];
+  syncPrinterTypeFields();
+});
+if($('printerForm'))$('printerForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const fd=new FormData(e.target);
+  fd.append('_token',token||'');
+  try{
+    const r=await fetch('/api/printer',{method:'POST',body:new URLSearchParams(fd)});
+    const p=await r.json();
+    updatePrinterUi(p);
+    const idx=Number($('prSlot')?$('prSlot').value:0);
+    const sl=(p.slots&&p.slots[idx])?p.slots[idx]:null;
+    notice(sl&&sl.enabled?(sl.online?(sl.name+' connected: '+sl.state):(sl.name+' saved ('+(sl.lastError||'connecting')+')')):'Printer slot disabled');
+  }catch(err){notice('Error saving printer settings',true);}
+});
+if($('prTestBtn'))$('prTestBtn').addEventListener('click',async ()=>{
+  try{
+    const slot=$('prSlot')?$('prSlot').value:'0';
+    const r=await fetch('/api/printer/test',{method:'POST',body:new URLSearchParams({_token:token||'',slot})});
+    const p=await r.json();
+    updatePrinterUi(p);
+    const sl=(p.slots&&p.slots[Number(slot)])?p.slots[Number(slot)]:null;
+    notice(sl&&sl.online?(sl.name+': '+sl.state+' ('+sl.progress+'%)'):('Test failed: '+((sl&&sl.lastError)||'Offline')),!(sl&&sl.online));
+  }catch(err){notice('Connection test failed',true);}
+});
+if($('prToggleView'))$('prToggleView').addEventListener('click',async ()=>{
+  try{
+    const r=await fetch('/api/printer/toggle',{method:'POST',body:new URLSearchParams({_token:token||''})});
+    const p=await r.json();
+    updatePrinterUi(p);
+    notice(p.viewActive?'Clock switched to Printer View':'Clock returned to Time View');
+  }catch(err){notice('Toggle failed',true);}
+});
+if($('heroFlipPrinter'))$('heroFlipPrinter').addEventListener('click',()=>{if($('prToggleView'))$('prToggleView').click();});
+if($('flip180'))$('flip180').addEventListener('change',()=>{
+  const flipped=$('flip180').checked;
+  $('rotation').value='0';
+  $('reverse').checked=!flipped;
+  $('mx').checked=!flipped;
+  $('my').checked=!flipped;
+});
+
+// Live Matrix View & Draggable PiP
+let pipClosed=false,pipSizeIdx=1,liveInFlight=false,currentTabId='tab-clock';
+const pipSizes=[{label:'S',w:'240px'},{label:'M',w:'340px'},{label:'L',w:'460px'}];
+function syncLivePip(tabId){
+  currentTabId=tabId||currentTabId;
+  const pip=$('livePip'),dock=$('liveDock'),body=$('livePipBody'),wrap=$('liveCanvasWrap'),reopen=$('pipReopenBtn');
+  if(!pip||!dock||!body||!wrap)return;
+  if(currentTabId==='tab-clock'){
+    if(wrap.parentNode!==dock)dock.appendChild(wrap);
+    pip.style.display='none';
+    if(reopen)reopen.style.display='none';
+  }else{
+    if(pipClosed){
+      pip.style.display='none';
+      if(reopen)reopen.style.display='inline-flex';
+    }else{
+      if(wrap.parentNode!==body)body.appendChild(wrap);
+      pip.style.display='block';
+      if(reopen)reopen.style.display='none';
+    }
+  }
+}
+if($('pipCloseBtn'))$('pipCloseBtn').onclick=()=>{pipClosed=true;syncLivePip(currentTabId);};
+if($('pipReopenBtn'))$('pipReopenBtn').onclick=()=>{pipClosed=false;syncLivePip(currentTabId);};
+if($('pipDockBtn'))$('pipDockBtn').onclick=()=>{
+  const btn=document.querySelector('.tab-btn[data-tab="tab-clock"]');
+  if(btn)btn.click();
+};
+if($('pipSizeBtn'))$('pipSizeBtn').onclick=()=>{
+  pipSizeIdx=(pipSizeIdx+1)%pipSizes.length;
+  const sz=pipSizes[pipSizeIdx];
+  $('livePip').style.width=sz.w;
+  $('pipSizeBtn').textContent=sz.label;
+};
+// Dragging for #livePipHead (mouse + touch)
+(function(){
+  const head=$('livePipHead'),pip=$('livePip');
+  if(!head||!pip)return;
+  let dragging=false,ox=0,oy=0;
+  head.addEventListener('pointerdown',e=>{
+    if(e.target.closest('button'))return;
+    dragging=true;
+    const r=pip.getBoundingClientRect();
+    ox=e.clientX-r.left;oy=e.clientY-r.top;
+    pip.style.right='auto';pip.style.bottom='auto';
+    pip.style.left=r.left+'px';pip.style.top=r.top+'px';
+    head.setPointerCapture(e.pointerId);
+  });
+  head.addEventListener('pointermove',e=>{
+    if(!dragging)return;
+    const maxL=Math.max(0,window.innerWidth-pip.offsetWidth);
+    const maxT=Math.max(0,window.innerHeight-pip.offsetHeight);
+    pip.style.left=Math.min(maxL,Math.max(0,e.clientX-ox))+'px';
+    pip.style.top=Math.min(maxT,Math.max(0,e.clientY-oy))+'px';
+  });
+  const endDrag=()=>{dragging=false;};
+  head.addEventListener('pointerup',endDrag);
+  head.addEventListener('pointercancel',endDrag);
+})();
+
+function drawLiveMatrix(frameArr,isOn,bri){
+  const cv=$('liveMatrix');if(!cv)return;
+  const ctx=cv.getContext('2d');
+  ctx.fillStyle='#050507';
+  ctx.fillRect(0,0,cv.width,cv.height);
+  const cell=10,r=3.6;
+  const alpha=isOn?(0.45+(Math.min(15,Math.max(0,bri||0))/15)*0.55):0;
+  for(let y=0;y<8;y++){
+    const row=Number(frameArr[y]||0)>>>0;
+    for(let x=0;x<32;x++){
+      const lit=isOn && ((row&(1<<x))!==0);
+      const cx=x*cell+5,cy=y*cell+5;
+      ctx.beginPath();
+      ctx.arc(cx,cy,r,0,Math.PI*2);
+      if(lit){
+        ctx.fillStyle=`rgba(255,34,34,${alpha.toFixed(2)})`;
+        ctx.shadowColor='#ff1a1a';
+        ctx.shadowBlur=6;
+        ctx.fill();
+        ctx.shadowBlur=0;
+      }else{
+        ctx.fillStyle='#190808';
+        ctx.fill();
+      }
+    }
+  }
+}
+
+// --- RetroClock OS Modular Apps Controller ---
+let activeAppId='',lastAppsSig='',activePluginId='',installedPluginsCache=[];
+function renderAppsMenu(apps,plugins){
+  if(plugins)installedPluginsCache=plugins;
+  const sig=JSON.stringify({a:(apps||[]).map(a=>[a.id,a.name,a.enabled,!!a.error,!!a.hasUi]),p:(installedPluginsCache||[]).map(p=>[p.id,p.name,p.hasUi])});
+  if(activeAppId && currentTabId==='tab-app-view'){
+    const cur=(apps||[]).find(a=>a.id===activeAppId);
+    if(cur){
+      if($('avStatus'))$('avStatus').textContent=cur.status||(cur.enabled?'Running':'Off');
+      if($('avError')){
+        $('avError').textContent=cur.error||'';
+        $('avError').style.display=cur.error?'block':'none';
+      }
+      if($('avRunBadge')){
+        $('avRunBadge').textContent=cur.enabled?'ON':'OFF';
+        $('avRunBadge').className='badge '+(cur.enabled?'badge-online':'badge-offline');
+      }
+    }
+  }
+  if(sig===lastAppsSig)return;
+  lastAppsSig=sig;
+  const box=$('appsMenuCustom');if(!box)return;
+  const seen=new Set();
+  const rows=[];
+  (installedPluginsCache||[]).filter(p=>p.hasUi).forEach(p=>{
+    seen.add(p.id);
+    rows.push(`<button type="button" class="apps-item" data-plugin-id="${p.id}"><span>🧩 ${p.name||p.id}</span><span class="apps-dot" style="color:var(--amber)">UI</span></button>`);
+  });
+  (apps||[]).filter(a=>!seen.has(a.id)).forEach(a=>{
+    rows.push(`<button type="button" class="apps-item" data-app-id="${a.id}"><span>${a.name||a.id}</span><span class="apps-dot" style="color:${a.error?'var(--error)':(a.enabled?'var(--green)':'var(--muted)')}">${a.error?'ERR':(a.enabled?'ON':'OFF')}</span></button>`);
+  });
+  box.innerHTML=rows.length?rows.join(''):'<div class="muted" style="padding:6px 10px;font-size:11px">No applets installed</div>';
+  box.querySelectorAll('[data-plugin-id]').forEach(btn=>{
+    btn.onclick=()=>openPluginView(btn.dataset.pluginId);
+  });
+  box.querySelectorAll('[data-app-id]').forEach(btn=>{
+    btn.onclick=()=>openAppView(btn.dataset.appId);
+  });
+}
+
+function openPluginView(id){
+  activePluginId=id;
+  const p=(installedPluginsCache||[]).find(x=>x.id===id)||{id,name:id,entry:'index.html',hasLua:false};
+  const url='/plugin/'+encodeURIComponent(id)+'/'+(p.entry||'index.html');
+  if($('pvBadge'))$('pvBadge').textContent=id.toUpperCase();
+  if($('pvTitle'))$('pvTitle').textContent=p.name||id;
+  if($('pvNewTabBtn'))$('pvNewTabBtn').href=url;
+  if($('pvCfgBtn'))$('pvCfgBtn').style.display=p.hasLua?'inline-flex':'none';
+  if($('pvFrame'))$('pvFrame').src=url+'?t='+Date.now();
+  pipClosed=false;
+  switchToTab('tab-plugin-view',true);
+}
+if($('pvReloadBtn'))$('pvReloadBtn').onclick=()=>{if($('pvFrame'))$('pvFrame').src=$('pvFrame').src.split('?')[0]+'?t='+Date.now();};
+if($('pvCfgBtn'))$('pvCfgBtn').onclick=()=>{if(activePluginId)openAppView(activePluginId);};
+if($('pvDelBtn'))$('pvDelBtn').onclick=async ()=>{
+  if(!activePluginId||!confirm('Uninstall plugin "'+activePluginId+'"?'))return;
+  const r=await fetch('/api/plugins/delete',{method:'POST',body:new URLSearchParams({_token:token||'',id:activePluginId})});
+  if(r.ok){notice('Plugin uninstalled');lastAppsSig='';loadPluginsAndMenu();switchToTab('tab-clock',false);}
+  else notice('Uninstall failed',true);
+};
+
+async function loadPluginsAndMenu(){
+  try{
+    const r=await fetch('/api/plugins',{cache:'no-store'});
+    if(!r.ok)return;
+    const d=await r.json();
+    renderAppsMenu(d.apps||[],d.plugins||[]);
+    const list=$('plInstalledList');
+    if(list){
+      const pls=d.plugins||[];
+      list.innerHTML=pls.length?pls.map(p=>`<div class="clock-item"><div class="clock-item-info"><strong>🧩 ${p.name||p.id}</strong><span class="muted">${p.desc||''} · v${p.version||'1.0'}</span></div><div class="clock-item-actions"><button type="button" class="primary" data-pl-open="${p.id}">Open</button><button type="button" data-pl-del="${p.id}">Remove</button></div></div>`).join(''):'<div class="muted">No packaged plugins installed yet.</div>';
+      list.querySelectorAll('[data-pl-open]').forEach(b=>b.onclick=()=>openPluginView(b.dataset.plOpen));
+      list.querySelectorAll('[data-pl-del]').forEach(b=>b.onclick=async ()=>{
+        if(!confirm('Remove plugin '+b.dataset.plDel+'?'))return;
+        await fetch('/api/plugins/delete',{method:'POST',body:new URLSearchParams({_token:token||'',id:b.dataset.plDel})});
+        lastAppsSig='';loadPluginsAndMenu();notice('Removed '+b.dataset.plDel);
+      });
+    }
+  }catch(e){}
+}
+
+function renderAppDetail(d){
+  activeAppId=d.id;
+  if($('avIdBadge'))$('avIdBadge').textContent=(d.id||'APP').toUpperCase();
+  if($('avTitle'))$('avTitle').textContent=d.name||d.id;
+  if($('avDesc'))$('avDesc').textContent=d.desc||'';
+  if($('avStatus'))$('avStatus').textContent=d.status||(d.enabled?'Running':'Off');
+  if($('avRunBadge')){
+    $('avRunBadge').textContent=d.enabled?'ON':'OFF';
+    $('avRunBadge').className='badge '+(d.enabled?'badge-online':'badge-offline');
+  }
+  if($('avOpenUiBtn')){
+    $('avOpenUiBtn').style.display=d.hasUi?'inline-flex':'none';
+    $('avOpenUiBtn').onclick=()=>openPluginView(d.id);
+  }
+  if($('avError')){
+    $('avError').textContent=d.error||'';
+    $('avError').style.display=d.error?'block':'none';
+  }
+  if($('avLogs')){
+    $('avLogs').textContent=d.logs||'';
+    $('avLogs').style.display=d.logs?'block':'none';
+  }
+  if($('avEnabled'))$('avEnabled').checked=!!d.enabled;
+  if($('avPinTap'))$('avPinTap').checked=!!d.pinToTap;
+
+  const form=$('avConfigForm'),inputsBox=$('avInputs');
+  if(form && inputsBox){
+    const ins=d.inputs||[];
+    if(!ins.length){form.style.display='none';inputsBox.innerHTML='';}
+    else{
+      form.style.display='block';
+      inputsBox.innerHTML=ins.map(i=>{
+        const val=(i.value!==undefined?i.value:i.def)||'';
+        if(i.type==='bool'){
+          const chk=(val==='1'||val==='true')?'checked':'';
+          return `<label class="check"><input type="checkbox" data-key="${i.key}" ${chk}>${i.label}</label>`;
+        }
+        if(i.type==='select'){
+          const opts=(i.options||'').split(',').map(o=>`<option value="${o}" ${o===val?'selected':''}>${o}</option>`).join('');
+          return `<div class="field"><label>${i.label}</label><select name="${i.key}">${opts}</select></div>`;
+        }
+        const t=(i.type==='number'||i.type==='password'||i.type==='time')?i.type:'text';
+        return `<div class="field"><label>${i.label}</label><input type="${t}" name="${i.key}" value="${String(val).replace(/"/g,'&quot;')}" spellcheck="false"></div>`;
+      }).join('');
+    }
+  }
+}
+
+async function openAppView(id){
+  try{
+    const r=await fetch('/api/apps/detail?id='+encodeURIComponent(id),{cache:'no-store'});
+    const d=await r.json();
+    renderAppDetail(d);
+    pipClosed=false;
+    switchToTab('tab-app-view',true);
+  }catch(e){notice('Could not open app',true);}
+}
+
+async function loadStarters(){
+  try{
+    const r=await fetch('/api/apps',{cache:'no-store'});
+    const data=await r.json();
+    if(data.apps)renderAppsMenu(data.apps);
+    const box=$('amStarterList');if(!box)return;
+    box.innerHTML=(data.starters||[]).map(s=>`<div class="clock-item"><div class="clock-item-info"><strong>${s.name}</strong><span class="muted">${s.desc}</span></div><div class="clock-item-actions"><button type="button" class="clock-open-btn primary" data-starter="${s.id}">Install / Reset</button></div></div>`).join('');
+    box.querySelectorAll('[data-starter]').forEach(btn=>{
+      btn.onclick=async ()=>{
+        const r2=await fetch('/api/apps/starter',{method:'POST',body:new URLSearchParams({_token:token||'',starter:btn.dataset.starter})});
+        if(r2.ok){notice('Starter installed!');lastAppsSig='';status();openAppView(btn.dataset.starter);}
+        else notice('Install failed',true);
+      };
+    });
+  }catch(e){}
+}
+
+function openAppsManage(prefillId,prefillCode){
+  if($('amId'))$('amId').value=prefillId||'';
+  if($('amCode')&&prefillCode!==undefined)$('amCode').value=prefillCode;
+  if($('amLiveBox'))$('amLiveBox').style.display=prefillId?'block':'none';
+  pipClosed=false;
+  loadStarters();
+  loadPluginsAndMenu();
+  switchToTab('tab-apps-manage',true);
+  if(prefillId)pollAppLive(prefillId,1500);
+}
+
+let amPollTimer=null,liveBoostUntil=0,lastUiMode='clock';
+function renderEditorLive(d){
+  if(!$('amLiveBox'))return;
+  $('amLiveBox').style.display='block';
+  if($('amLiveStatus'))$('amLiveStatus').textContent=d.status||(d.enabled?'Running':'Off');
+  if($('amLiveBadge')){
+    $('amLiveBadge').textContent=d.error?'ERR':(d.enabled?'ON':'OFF');
+    $('amLiveBadge').className='badge '+(d.error?'badge-offline':(d.enabled?'badge-online':'badge-offline'));
+  }
+  if($('amLiveError')){
+    $('amLiveError').textContent=d.error||'';
+    $('amLiveError').style.display=d.error?'block':'none';
+  }
+  if($('amLiveLogs')){
+    $('amLiveLogs').textContent=d.logs||'';
+    $('amLiveLogs').style.display=d.logs?'block':'none';
+  }
+}
+function pollAppLive(id,durationMs){
+  if(amPollTimer){clearInterval(amPollTimer);amPollTimer=null;}
+  if(!id)return;
+  const endAt=Date.now()+(durationMs||9000);
+  const run=async ()=>{
+    try{
+      const r=await fetch('/api/apps/detail?id='+encodeURIComponent(id),{cache:'no-store'});
+      if(r.ok){
+        const d=await r.json();
+        renderEditorLive(d);
+        if(activeAppId===id)renderAppDetail(d);
+      }
+    }catch(e){}
+    if(Date.now()>=endAt&&amPollTimer){clearInterval(amPollTimer);amPollTimer=null;}
+  };
+  run();
+  amPollTimer=setInterval(run,350);
+}
+async function saveEditorCode(andTrigger,andOpen){
+  const r=await fetch('/api/apps/save',{method:'POST',body:new URLSearchParams({_token:token||'',id:$('amId').value,code:$('amCode').value})});
+  const d=await r.json();
+  if(!r.ok){
+    renderEditorLive({id:$('amId').value,enabled:false,error:d.message||'Syntax/Save error',status:'Save failed'});
+    notice(d.message||'Syntax/Save error',true);
+    return;
+  }
+  $('amId').value=d.id;
+  lastAppsSig='';status();
+  if(andOpen){notice('Saved applet: '+d.id);openAppView(d.id);return;}
+  if(andTrigger){
+    pipClosed=false;syncLivePip(currentTabId);
+    liveBoostUntil=Date.now()+9000;
+    const r2=await fetch('/api/apps/trigger',{method:'POST',body:new URLSearchParams({_token:token||'',id:d.id})});
+    const d2=await r2.json();
+    if(r2.ok){renderEditorLive(d2);notice('Saved & triggered '+d.id);pollAppLive(d.id,9000);}
+    else{renderEditorLive({id:d.id,enabled:false,error:d2.message||'Trigger error',status:'Error'});notice(d2.message||'Trigger error',true);}
+  }else{
+    notice('Saved applet: '+d.id);
+    pollAppLive(d.id,4000);
+  }
+}
+
+if($('avEnabled'))$('avEnabled').onchange=async ()=>{
+  const r=await fetch('/api/apps/toggle',{method:'POST',body:new URLSearchParams({_token:token||'',id:activeAppId,enabled:$('avEnabled').checked?'1':'0'})});
+  const d=await r.json();
+  if(r.ok){renderAppDetail(d);lastAppsSig='';status();notice(d.enabled?'App enabled':'App disabled');}
+  else{notice(d.message||'Error',true);openAppView(activeAppId);}
+};
+if($('avPinTap'))$('avPinTap').onchange=async ()=>{
+  const r=await fetch('/api/apps/toggle',{method:'POST',body:new URLSearchParams({_token:token||'',id:activeAppId,pinToTap:$('avPinTap').checked?'1':'0'})});
+  const d=await r.json();
+  if(r.ok){renderAppDetail(d);notice(d.pinToTap?'Pinned to GPIO7 Touch Tap':'Unpinned from Touch Tap');}
+};
+if($('avTriggerBtn'))$('avTriggerBtn').onclick=async ()=>{
+  pipClosed=false;syncLivePip(currentTabId);
+  liveBoostUntil=Date.now()+9000;
+  const r=await fetch('/api/apps/trigger',{method:'POST',body:new URLSearchParams({_token:token||'',id:activeAppId})});
+  const d=await r.json();
+  if(r.ok){renderAppDetail(d);lastAppsSig='';notice('Triggered '+d.name);pollAppLive(activeAppId,9000);}
+  else{notice(d.message||'Trigger error',true);openAppView(activeAppId);}
+};
+if($('avEditCodeBtn'))$('avEditCodeBtn').onclick=async ()=>{
+  const r=await fetch('/api/apps/code?id='+encodeURIComponent(activeAppId),{cache:'no-store'});
+  const code=await r.text();
+  openAppsManage(activeAppId,code);
+};
+if($('avDeleteBtn'))$('avDeleteBtn').onclick=async ()=>{
+  if(!confirm('Delete applet "'+activeAppId+'"?'))return;
+  const r=await fetch('/api/apps/delete',{method:'POST',body:new URLSearchParams({_token:token||'',id:activeAppId})});
+  if(r.ok){notice('App deleted');lastAppsSig='';status();switchToTab('tab-clock',false);}
+};
+if($('avConfigForm'))$('avConfigForm').onsubmit=async e=>{
+  e.preventDefault();
+  const p=new URLSearchParams({_token:token||'',id:activeAppId});
+  $('avInputs').querySelectorAll('input,select').forEach(el=>{
+    if(el.type==='checkbox')p.append(el.dataset.key,el.checked?'true':'false');
+    else p.append(el.name,el.value);
+  });
+  const r=await fetch('/api/apps/config',{method:'POST',body:p});
+  const d=await r.json();
+  if(r.ok){renderAppDetail(d);notice('App settings saved');}
+  else notice(d.message||'Config error',true);
+};
+if($('amSaveForm'))$('amSaveForm').onsubmit=e=>{e.preventDefault();saveEditorCode(false,false);};
+if($('amSaveTrigBtn'))$('amSaveTrigBtn').onclick=()=>saveEditorCode(true,false);
+if($('amSaveOpenBtn'))$('amSaveOpenBtn').onclick=()=>saveEditorCode(false,true);
+if($('amTrigNowBtn'))$('amTrigNowBtn').onclick=async ()=>{
+  const id=$('amId').value.trim();
+  if(!id){notice('Save applet first so it has an App ID',true);return;}
+  pipClosed=false;syncLivePip(currentTabId);
+  liveBoostUntil=Date.now()+9000;
+  const r=await fetch('/api/apps/trigger',{method:'POST',body:new URLSearchParams({_token:token||'',id})});
+  const d=await r.json();
+  if(r.ok){renderEditorLive(d);notice('Triggered '+d.name);pollAppLive(id,9000);}
+  else notice(d.message||'Trigger error',true);
+};
+if($('ghFetchBtn'))$('ghFetchBtn').onclick=async ()=>{
+  const url=$('ghCatalogUrl').value.trim();
+  if(!url){notice('Paste a GitHub catalog.json URL first',true);return;}
+  const r=await fetch('/api/catalog/fetch',{method:'POST',body:new URLSearchParams({_token:token||'',url})});
+  const txt=await r.text();
+  try{
+    const cat=JSON.parse(txt);
+    const list=$('ghCatalogList');if(!list)return;
+    const items=cat.apps||cat.plugins||[];
+    list.innerHTML=items.length?items.map(it=>`<div class="clock-item"><div class="clock-item-info"><strong>${it.kind==='lua'?'📜':'🧩'} ${it.name||it.id}</strong><span class="muted">${it.desc||''}</span></div><div class="clock-item-actions"><button type="button" class="primary" data-gh-kind="${it.kind||'plugin'}" data-gh-url="${it.manifest||it.url||''}">Install</button></div></div>`).join(''):'<div class="muted">No items found in catalog.json</div>';
+    list.querySelectorAll('[data-gh-url]').forEach(btn=>btn.onclick=async ()=>{
+      btn.disabled=true;btn.textContent='Installing...';
+      const r2=await fetch('/api/plugins/install',{method:'POST',body:new URLSearchParams({_token:token||'',kind:btn.dataset.ghKind,url:btn.dataset.ghUrl})});
+      const d2=await r2.json();
+      btn.disabled=false;btn.textContent='Install';
+      if(r2.ok){notice('Installed '+d2.id);lastAppsSig='';loadPluginsAndMenu();status();}
+      else notice(d2.message||'Install error',true);
+    });
+  }catch(e){notice('Could not parse catalog JSON',true);}
+};
+if($('ghInstallUrlBtn'))$('ghInstallUrlBtn').onclick=async ()=>{
+  const url=$('ghCatalogUrl').value.trim();
+  if(!url){notice('Paste a .lua or manifest.json URL first',true);return;}
+  const kind=url.endsWith('.lua')?'lua':'plugin';
+  const r=await fetch('/api/plugins/install',{method:'POST',body:new URLSearchParams({_token:token||'',kind,url})});
+  const d=await r.json();
+  if(r.ok){notice('Installed '+d.id);lastAppsSig='';loadPluginsAndMenu();status();}
+  else notice(d.message||'Install error',true);
+};
+if($('plFolderBtn'))$('plFolderBtn').onclick=async ()=>{
+  const inp=$('plFolderInput');
+  if(!inp||!inp.files||!inp.files.length){notice('Select a plugin folder first',true);return;}
+  const files=[...inp.files];
+  const mfile=files.find(f=>f.name==='manifest.json');
+  let pid='';
+  if(mfile){try{pid=JSON.parse(await mfile.text()).id||'';}catch(e){}}
+  if(!pid&&files[0].webkitRelativePath)pid=files[0].webkitRelativePath.split('/')[0];
+  pid=pid.toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,20);
+  if(!pid){notice('Could not determine plugin ID',true);return;}
+  const hasLua=files.some(f=>f.name==='app.lua');
+  for(let i=0;i<files.length;++i){
+    const f=files[i];
+    if(f.name.startsWith('.'))continue;
+    const rel=f.name;
+    if($('plUploadStatus'))$('plUploadStatus').textContent='Uploading '+rel+'...';
+    const content=await f.text();
+    const r=await fetch('/api/plugins/upload',{method:'POST',body:new URLSearchParams({_token:token||'',id:pid,file:rel,content,finish:(hasLua?rel==='app.lua':i===files.length-1)?'1':'0'})});
+    if(!r.ok){const d=await r.json();notice(d.message||'Upload failed: '+rel,true);return;}
+  }
+  if($('plUploadStatus'))$('plUploadStatus').textContent='Uploaded '+pid+'!';
+  lastAppsSig='';await loadPluginsAndMenu();status();notice('Installed folder plugin: '+pid);
+};
+if($('amCopyAiBtn'))$('amCopyAiBtn').onclick=async ()=>{
+  const prompt=`Write a standalone RetroClock OS Lua 5.4 applet (max 6KB, output ONLY Lua code, no home server, no require/io/os.date). Header:\n-- @name My App\n-- @desc Short description\n-- @input key type "Label" "default"  (types: text, number, bool, select "def|opt1,opt2")\n\nHooks (define any needed): onInit(), onTick(), onTrigger(), onTap(pin), onRender(), onBleAdv(dev), onMessage(payload)\nAPIs:\n- app.cfg(key) -> string (tonumber() for numbers, == "true" for bools)\n- app.status(txt), app.pub(str) [volatile RAM state for custom plugin web UIs], app.every(sec), app.everyMs(ms>=50), app.log(txt), app.get(k,def), app.set(k,v)\n- history.push(series, numberVal), history.clear(series) -- PSRAM time-series ring buffer (240 pts) for Tier-2 charts\n- clock.scroll(txt, spdMs?, durSec?) -- omitted/0 durSec scrolls 1 exact full pass; call BEFORE clock.takeDisplay(false) so clock never flashes!\n- clock.show(txt, durSec?), clock.takeDisplay(bool) -- own 32x8 screen via onRender()\n- clock.clear(), clock.pixel(x,y,on) [0..31,0..7], clock.textWidth(txt), clock.drawText(txt [, x [, y]])\n- clock.brightness(0..15), clock.anim(1..16)\n- clock.time() -> {valid, hour, h12, ampm, min, sec, year, month, day, wday, str}\n- gpio.mode(pin,"in"|"out"|"pullup"), gpio.read(pin), gpio.write(pin,0|1), gpio.touch(pin), gpio.tone(pin,hz,ms)\n- net.httpGetAsync(url, cbName) & net.httpPostAsync(url, body, cbName, ct?) -> calls cbName(code,body) without blocking (up to 32KB in PSRAM)\n- net.httpGet(url), net.httpPost(url,body,ct?) -> code,body\n- json.get(str, keyOrPath, afterKey?) -> supports nested paths/arrays e.g. "current.temp_f" or "weather.0.main"\n- ble.enable(bool) -> onBleAdv({mac,name,rssi,mfgHex}) | os.time() & millis()`;
+  if($('amAiWrap'))$('amAiWrap').style.display='block';
+  if($('amAiBox')){$('amAiBox').value=prompt;$('amAiBox').focus();$('amAiBox').select();}
+  let copied=false;
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(prompt);copied=true;}
+  }catch(e){}
+  if(!copied){
+    try{copied=document.execCommand('copy');}catch(e){}
+  }
+  notice(copied?'AI Prompt Cheat-Sheet copied! Paste into ChatGPT/Gemini/Claude.':'Prompt shown below — press Cmd+C / Ctrl+C to copy.');
+};
+
+// --- Multi-Pad Touch Settings ---
+function renderTouchPadForm(pads){
+  const box=$('touchPadRows');if(!box)return;
+  const pins=[[-1,'Off'],[1,'GPIO 1'],[2,'GPIO 2'],[3,'GPIO 3'],[7,'GPIO 7'],[8,'GPIO 8'],[9,'GPIO 9'],[10,'GPIO 10'],[11,'GPIO 11'],[12,'GPIO 12'],[13,'GPIO 13'],[14,'GPIO 14']];
+  const acts=[[0,'Auto / Smart'],[1,'Flip Clock ↔ Printer'],[2,'Cycle Brightness'],[3,'Run Pinned Lua App'],[4,'Show URL & IP'],[5,'Toggle Screen On/Off']];
+  box.innerHTML=(pads||[]).map(p=>{
+    const pinOpts=pins.map(o=>`<option value="${o[0]}" ${o[0]===p.pin?'selected':''}>${o[1]}</option>`).join('');
+    const actOpts=acts.map(o=>`<option value="${o[0]}" ${o[0]===p.act?'selected':''}>${o[1]}</option>`).join('');
+    return `<div style="display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px;align-items:end;border:1px solid var(--line);padding:8px;background:var(--well);">
+      <div class="field" style="margin:0"><label style="font-size:11px">Pad ${p.slot+1} Pin</label><select name="p${p.slot}_pin">${pinOpts}</select></div>
+      <div class="field" style="margin:0"><label style="font-size:11px">Threshold %</label><input type="number" name="p${p.slot}_sens" min="1" max="25" value="${p.sens||4}"></div>
+      <div class="field" style="margin:0"><label style="font-size:11px">Tap Action</label><select name="p${p.slot}_act">${actOpts}</select></div>
+    </div>`;
+  }).join('');
+}
+if($('touchForm'))$('touchForm').onsubmit=async e=>{
+  e.preventDefault();
+  const fd=new FormData(e.target);fd.append('_token',token||'');
+  const r=await fetch('/api/touch',{method:'POST',body:new URLSearchParams(fd)});
+  const d=await r.json();
+  notice(d.message||'Touch saved',!r.ok);
+  status();
+};
+if($('touchCalBtn'))$('touchCalBtn').onclick=async ()=>{
+  const r=await fetch('/api/touch/calibrate',{method:'POST',body:new URLSearchParams({_token:token||''})});
+  const d=await r.json();
+  notice(d.message||'Recalibrated',!r.ok);
+  status();
+};
+
+async function pollLiveFrame(){
+  const visible=!document.hidden && (currentTabId==='tab-clock' || !pipClosed);
+  if(visible && !liveInFlight){
+    liveInFlight=true;
+    try{
+      const r=await fetch('/api/frame',{cache:'no-store'});
+      if(r.ok){
+        const d=await r.json();
+        drawLiveMatrix(d.frame||[],d.on,d.bri);
+      }
+    }catch(e){}
+    liveInFlight=false;
+  }
+  const fast=(Date.now()<liveBoostUntil)||(lastUiMode&&lastUiMode!=='clock');
+  setTimeout(pollLiveFrame,fast?65:140);
+}
+drawLiveMatrix([0,0,0,0,0,0,0,0],false,0);
+pollLiveFrame();
+loadPluginsAndMenu();
 setInterval(status,1000);status();
 </script>
 </body></html>)HTML";

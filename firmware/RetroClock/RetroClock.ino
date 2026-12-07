@@ -23,12 +23,17 @@
 #include "SolarCore.h"
 #include "CountdownCore.h"
 #include "Smoker.h"
+#include "Printer.h"
+#include "AppEngine.h"
+
+// Give loopTask 16 KB so WebServer POST + Esp32Lua save/compile never hit C stack reserve limits
+SET_LOOP_TASK_STACK_SIZE(16384);
 
 struct Settings {
   String ssid, password, tz = DEFAULT_TIMEZONE;
   uint8_t brightness = 0, rotation = 0;
   int8_t offset = 1;
-  bool on = true, h24 = false, zero = false, blink = true, reverse = false, mx = false, my = false;
+  bool on = true, h24 = false, zero = false, blink = true, reverse = true, mx = true, my = true;
 } cfg;
 
 Preferences prefs;
@@ -45,9 +50,17 @@ String clockBootId;
 String apName, csrfToken, clockHostname, clockFriendlyName = "Prototype 3";
 char clockMacStr[18] = {0};
 
-uint32_t touchBaseline = 0, touchRawLast = 0, touchDownAt = 0, touchLastReleaseAt = 0, touchLastSample = 0;
-uint8_t touchDebounceHits = 0;
-bool touchActive = false, touchLongFired = false;
+constexpr uint8_t MAX_TOUCH_PADS = 4;
+struct TouchPad {
+  int8_t pin = -1;
+  uint8_t sensPct = 4;
+  uint8_t action = 0;
+  uint32_t baseline = 0, rawLast = 0, downAt = 0, lastReleaseAt = 0;
+  uint8_t debounceHits = 0;
+  bool active = false, longFired = false;
+};
+TouchPad touchPads[MAX_TOUCH_PADS];
+uint32_t touchLastSample = 0;
 
 MessageSequence::Sequencer sequencedMessage;
 TextCore::Message textMessage;
@@ -125,6 +138,7 @@ void updateReminder(uint32_t tick, bool valid, const tm& local) {
 }
 
 static bool forceDisplayRedraw = false;
+static uint32_t liveFrame[8] = {};
 
 void renderDisplay() {
   static bool wasOff = false;
@@ -132,6 +146,7 @@ void renderDisplay() {
   static bool drawn = false;
 
   if (!cfg.on) {
+    memset(liveFrame, 0, sizeof(liveFrame));
     if (!wasOff) {
       matrix.clear();
       matrix.control(MD_MAX72XX::SHUTDOWN, MD_MAX72XX::ON);
@@ -220,13 +235,18 @@ void renderDisplay() {
       ClockCore::face(frame, valid, local.tm_hour, local.tm_min, local.tm_sec, cfg.h24, cfg.zero, cfg.blink);
       ClockCore::shift(frame, cfg.offset);
     }
+  } else if (AppEngine::displayActive()) {
+    AppEngine::renderDisplay(frame, tick, glyph);
   } else if (Smoker::displayActive()) {
     Smoker::renderTicker(frame, tick, cfg.h24, glyph);
+  } else if (Printer::displayActive()) {
+    Printer::renderDisplay(frame, tick, glyph);
   } else {
     ClockCore::face(frame, valid, local.tm_hour, local.tm_min, local.tm_sec, cfg.h24, cfg.zero, cfg.blink);
     ClockCore::shift(frame, cfg.offset);
   }
 
+  memcpy(liveFrame, frame, sizeof(liveFrame));
   ClockCore::registers(frame, data, cfg.rotation, cfg.reverse, cfg.mx, cfg.my);
   if (!forceDisplayRedraw && drawn && memcmp(previous, data, sizeof(data)) == 0) return;
   forceDisplayRedraw = false;
@@ -314,9 +334,9 @@ void loadSettings() {
   cfg.h24 = prefs.getBool("h24", false);
   cfg.zero = prefs.getBool("zero", false);
   cfg.blink = prefs.getBool("blink", true);
-  cfg.reverse = prefs.getBool("reverse", false);
-  cfg.mx = prefs.getBool("mx", false);
-  cfg.my = prefs.getBool("my", false);
+  cfg.reverse = prefs.getBool("reverse", true);
+  cfg.mx = prefs.getBool("mx", true);
+  cfg.my = prefs.getBool("my", true);
 
   String defaultName = "Prototype Clock";
   if (strcmp(clockMacStr, "c0:4e:30:2f:83:14") == 0) {
@@ -374,6 +394,15 @@ void loadSettings() {
   countdown.reminderMode = prefs.getUChar("cd_mode", 0);
 
   apiKey = prefs.getString("apiKey", "");
+  for (uint8_t i = 0; i < MAX_TOUCH_PADS; ++i) {
+    String pKey = "tp" + String(i) + "p";
+    String sKey = "tp" + String(i) + "s";
+    String aKey = "tp" + String(i) + "a";
+    int8_t defPin = (i == 0 && TOUCH_PIN != 255) ? int8_t(TOUCH_PIN) : -1;
+    touchPads[i].pin = int8_t(prefs.getChar(pKey.c_str(), defPin));
+    touchPads[i].sensPct = constrain(prefs.getUChar(sKey.c_str(), 4), 1, 25);
+    touchPads[i].action = constrain(prefs.getUChar(aKey.c_str(), 0), 0, 5);
+  }
   bool keyOK = apiKey.length() == 32;
   for (size_t i = 0; i < apiKey.length(); ++i) {
     if (!strchr("0123456789abcdef", apiKey[i])) keyOK = false;
@@ -402,9 +431,9 @@ void loadSettings() {
 
   if (prefs.getUChar("driver", 0) != 1) {
     cfg.rotation = 0;
-    cfg.reverse = false;
-    cfg.mx = false;
-    cfg.my = false;
+    cfg.reverse = true;
+    cfg.mx = true;
+    cfg.my = true;
     cfg.brightness = 2;
   }
 }
@@ -695,15 +724,27 @@ void statusRoute() {
   s += ",\"cdText\":" + quoteJson(cdText);
   s += ",\"cdRemPreview\":" + quoteJson(cdRemPreview);
   int32_t tPct = 0;
-  if (TOUCH_PIN != 255 && touchBaseline > 0) {
-    tPct = int32_t(touchRawLast) - int32_t(touchBaseline);
-    tPct = (tPct * 100) / int32_t(touchBaseline);
+  if (touchPads[0].pin >= 0 && touchPads[0].baseline > 0) {
+    tPct = int32_t(touchPads[0].rawLast) - int32_t(touchPads[0].baseline);
+    tPct = (tPct * 100) / int32_t(touchPads[0].baseline);
   }
-  s += ",\"touchPin\":" + String(TOUCH_PIN == 255 ? -1 : int(TOUCH_PIN));
-  s += ",\"touchRaw\":" + String(touchRawLast);
-  s += ",\"touchBase\":" + String(touchBaseline);
+  s += ",\"touchPin\":" + String(int(touchPads[0].pin));
+  s += ",\"touchRaw\":" + String(touchPads[0].rawLast);
+  s += ",\"touchBase\":" + String(touchPads[0].baseline);
   s += ",\"touchPct\":" + String(tPct);
-  s += ",\"touchActive\":" + String(touchActive ? "true" : "false");
+  s += ",\"touchActive\":" + String(touchPads[0].active ? "true" : "false");
+  s += ",\"touchPads\":[";
+  for (uint8_t i = 0; i < MAX_TOUCH_PADS; ++i) {
+    if (i > 0) s += ",";
+    const TouchPad& p = touchPads[i];
+    int32_t pct = (p.pin >= 0 && p.baseline > 0) ? ((int32_t(p.rawLast) - int32_t(p.baseline)) * 100) / int32_t(p.baseline) : 0;
+    s += "{\"slot\":" + String(i) + ",\"pin\":" + String(int(p.pin)) + ",\"sens\":" + String(p.sensPct) +
+         ",\"act\":" + String(p.action) + ",\"raw\":" + String(p.rawLast) + ",\"base\":" + String(p.baseline) +
+         ",\"pct\":" + String(pct) + ",\"active\":" + String(p.active ? "true" : "false") + "}";
+  }
+  s += "]";
+  s += ",\"printer\":" + Printer::statusJson();
+  s += ",\"apps\":" + AppEngine::listJson();
   s += "}";
 
   server.sendHeader("Cache-Control", "no-store");
@@ -724,11 +765,12 @@ void executeLocalMessage(const String& mode, const String& text, int speed, int 
   }
   activeText = text;
   alternateMessage = (mode == "cycle");
+  bool singlePass = (mode == "once");
   cycleIntervalMs = interval ? interval : 1000;
   reminderTestActive = false;
   animationPlayer.stop();
   auto glyph = [](uint8_t c, uint8_t* data) -> uint8_t { return matrix.getChar(c, 8, data); };
-  sequencedMessage.start(text.c_str(), alternateMessage, speed, uint32_t(duration) * 1000, cycleIntervalMs, millis(), glyph);
+  sequencedMessage.start(text.c_str(), alternateMessage, speed, uint32_t(duration) * 1000, cycleIntervalMs, millis(), glyph, singlePass);
   renderDisplay();
 }
 
@@ -739,67 +781,136 @@ void showClockUrlBanner() {
   } else if (apActive) {
     msg = apName + " 192.168.4.1";
   }
-  int passSec = max(7, int((msg.length() * 6 + 36) * 40 / 1000) + 1);
-  executeLocalMessage("text", msg, 40, passSec, 1000);
+  executeLocalMessage("once", msg, 40, 0, 1000);
+}
+
+bool isValidTouchPin(int pin) {
+  if (pin == DISPLAY_DIN || pin == DISPLAY_CS || pin == DISPLAY_CLK) return false;
+#if CONFIG_IDF_TARGET_ESP32S3
+  return (pin >= 1 && pin <= 14);
+#else
+  return (pin == 0 || pin == 2 || pin == 4 || (pin >= 12 && pin <= 15) || pin == 27 || pin == 32 || pin == 33);
+#endif
+}
+
+void calibrateTouchPad(uint8_t idx) {
+  if (idx >= MAX_TOUCH_PADS) return;
+  TouchPad& pad = touchPads[idx];
+  if (pad.pin < 0 || !isValidTouchPin(pad.pin)) {
+    pad.baseline = 0;
+    pad.rawLast = 0;
+    pad.active = false;
+    pad.debounceHits = 0;
+    return;
+  }
+  uint64_t sum = 0;
+  for (int i = 0; i < 8; ++i) {
+    sum += touchRead(pad.pin);
+    delay(5);
+  }
+  pad.baseline = uint32_t(sum / 8);
+  pad.rawLast = pad.baseline;
+  pad.active = false;
+  pad.debounceHits = 0;
 }
 
 void initTouch() {
-  if (TOUCH_PIN == 255) return;
-  uint64_t sum = 0;
-  for (int i = 0; i < 8; ++i) {
-    sum += touchRead(TOUCH_PIN);
-    delay(5);
+  for (uint8_t i = 0; i < MAX_TOUCH_PADS; ++i) {
+    if (!isValidTouchPin(touchPads[i].pin)) touchPads[i].pin = -1;
+    calibrateTouchPad(i);
   }
-  touchBaseline = uint32_t(sum / 8);
-  touchRawLast = touchBaseline;
+}
+
+void runTouchAction(const TouchPad& pad) {
+  if (sequencedMessage.isActive() || reminderTestActive || reminderSequencer.isActive()) {
+    executeLocalMessage("clock", "", 40, 0, 1000);
+    return;
+  }
+  switch (pad.action) {
+    case 1:
+      if (Printer::isEnabled()) { Printer::toggleView(); renderDisplay(); }
+      break;
+    case 2: {
+      brightSched.enabled = false;
+      cfg.brightness = (cfg.brightness < 5) ? 5 : ((cfg.brightness < 15) ? 15 : 0);
+      if (storageReady) {
+        prefs.putBool("bs_on", false);
+        prefs.putUChar("bright", cfg.brightness);
+      }
+      renderDisplay();
+      break;
+    }
+    case 3:
+      AppEngine::handleTouchTap(pad.pin);
+      renderDisplay();
+      break;
+    case 4:
+      showClockUrlBanner();
+      break;
+    case 5:
+      cfg.on = !cfg.on;
+      if (storageReady) prefs.putBool("on", cfg.on);
+      forceDisplayRedraw = true;
+      renderDisplay();
+      break;
+    default:
+      if (AppEngine::handleTouchTap(pad.pin)) {
+        renderDisplay();
+      } else if (Printer::isEnabled() && Printer::getGlobalConfig().touchFlip) {
+        Printer::toggleView();
+        renderDisplay();
+      } else {
+        showClockUrlBanner();
+      }
+      break;
+  }
 }
 
 void updateTouch() {
-  if (TOUCH_PIN == 255) return;
   const uint32_t now = millis();
   if (uint32_t(now - touchLastSample) < 30U) return;
   touchLastSample = now;
 
-  uint32_t raw = touchRead(TOUCH_PIN);
-  touchRawLast = raw;
-  if (touchBaseline == 0) {
-    touchBaseline = raw;
-    return;
-  }
+  for (uint8_t i = 0; i < MAX_TOUCH_PADS; ++i) {
+    TouchPad& pad = touchPads[i];
+    if (pad.pin < 0) continue;
+    uint32_t raw = touchRead(pad.pin);
+    pad.rawLast = raw;
+    if (pad.baseline == 0) {
+      pad.baseline = raw;
+      continue;
+    }
 
 #if CONFIG_IDF_TARGET_ESP32S3
-  const uint32_t delta = max<uint32_t>(300U, touchBaseline / 25U); // +4% above baseline
-  const bool pressedNow = (raw > touchBaseline + delta);
+    const uint32_t delta = max<uint32_t>(100U, (pad.baseline * uint32_t(pad.sensPct)) / 100U);
+    const bool pressedNow = (raw > pad.baseline + delta);
 #else
-  const uint32_t delta = max<uint32_t>(3U, touchBaseline / 10U); // -10% below baseline
-  const bool pressedNow = (raw + delta < touchBaseline);
+    const uint32_t delta = max<uint32_t>(2U, (pad.baseline * uint32_t(pad.sensPct)) / 100U);
+    const bool pressedNow = (raw + delta < pad.baseline);
 #endif
 
-  if (pressedNow) {
-    if (!touchActive) {
-      if (++touchDebounceHits >= 2) {
-        touchActive = true;
-        touchDownAt = now;
-        touchLongFired = false;
-      }
-    } else if (!touchLongFired && uint32_t(now - touchDownAt) >= 1200U) {
-      touchLongFired = true;
-      showClockUrlBanner();
-    }
-  } else {
-    touchDebounceHits = 0;
-    if (touchActive) {
-      touchActive = false;
-      touchLastReleaseAt = now;
-      if (!touchLongFired && uint32_t(now - touchDownAt) >= 40U) {
-        if (sequencedMessage.isActive() || reminderTestActive || reminderSequencer.isActive()) {
-          executeLocalMessage("clock", "", 40, 0, 1000);
-        } else {
-          showClockUrlBanner();
+    if (pressedNow) {
+      if (!pad.active) {
+        if (++pad.debounceHits >= 2) {
+          pad.active = true;
+          pad.downAt = now;
+          pad.longFired = false;
         }
+      } else if (!pad.longFired && uint32_t(now - pad.downAt) >= 1200U) {
+        pad.longFired = true;
+        showClockUrlBanner();
       }
-    } else if (uint32_t(now - touchLastReleaseAt) > 600U) {
-      touchBaseline = (touchBaseline * 31U + raw) / 32U;
+    } else {
+      pad.debounceHits = 0;
+      if (pad.active) {
+        pad.active = false;
+        pad.lastReleaseAt = now;
+        if (!pad.longFired && uint32_t(now - pad.downAt) >= 40U) {
+          runTouchAction(pad);
+        }
+      } else if (uint32_t(now - pad.lastReleaseAt) > 600U) {
+        pad.baseline = (pad.baseline * 31U + raw) / 32U;
+      }
     }
   }
 }
@@ -1938,7 +2049,37 @@ void setup() {
   initTouch();
   fsMounted = LittleFS.begin(true);
   Smoker::begin(fsMounted, mac);
+  Printer::begin(prefs, storageReady);
   initAnimationSlots();
+  {
+    AppEngine::HostCallbacks hcb{};
+    hcb.scrollText = [](const char* t, uint16_t spd, uint16_t dur) {
+      executeLocalMessage(dur == 0 ? "once" : "text", String(t), spd, dur, 1000);
+    };
+    hcb.showText = [](const char* t, uint16_t dur) { executeLocalMessage("text", String(t), 45, dur, 1000); };
+    hcb.playAnim = [](uint8_t slot) {
+      if (slot >= 1 && slot <= 16) {
+        sequencedMessage.stop();
+        animationPlayer.start(&slots[slot - 1], millis());
+        renderDisplay();
+      }
+    };
+    hcb.setBrightness = [](uint8_t b) {
+      cfg.brightness = b;
+      if (storageReady) prefs.putUChar("bright", b);
+      renderDisplay();
+    };
+    hcb.getBrightness = []() -> uint8_t { return cfg.brightness; };
+    hcb.getTime = [](struct tm& localOut, bool& validOut) -> bool {
+      time_t now = time(nullptr);
+      validOut = now >= 1704067200;
+      if (validOut) localtime_r(&now, &localOut);
+      return validOut;
+    };
+    hcb.glyph = [](uint8_t c, uint8_t* data) -> uint8_t { return matrix.getChar(c, 8, data); };
+    hcb.onDisplayRelease = []() { forceDisplayRedraw = true; renderDisplay(); };
+    AppEngine::begin(fsMounted, hcb);
+  }
 
   WiFi.persistent(false);
   WiFi.setHostname(clockHostname.c_str());
@@ -1952,11 +2093,25 @@ void setup() {
     server.send_P(200, "text/html; charset=utf-8", WEB_UI);
   });
   server.on("/api/status", HTTP_GET, statusRoute);
+  server.on("/api/frame", HTTP_GET, [] {
+    String s = "{\"on\":" + String(cfg.on ? "true" : "false") + ",\"bri\":" + String(currentHardwareIntensity >= 0 ? currentHardwareIntensity : cfg.brightness) + ",\"frame\":[";
+    for (int i = 0; i < 8; ++i) {
+      if (i > 0) s += ",";
+      s += String((unsigned long)liveFrame[i]);
+    }
+    s += "]}";
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "application/json", s);
+  });
   server.on("/api/control", HTTP_POST, apiControlRoute);
   server.on("/api/control", HTTP_OPTIONS, [] {corsHeaders(); server.send(204);});
   server.on("/version", HTTP_GET, [] {
     server.sendHeader("Cache-Control", "no-store");
-    server.send(200, "application/json", "{\"firmware\":\"retro-clock-ha-1\",\"build\":" + quoteJson(CLOCK_BUILD) + ",\"boot_id\":" + quoteJson(clockBootId) + ",\"mac\":" + quoteJson(clockMacStr) + ",\"uptime_ms\":" + String(millis()) + "}");
+    String s = "{\"firmware\":\"retro-clock-ha-1\",\"build\":" + quoteJson(CLOCK_BUILD) + ",\"boot_id\":" + quoteJson(clockBootId) + ",\"mac\":" + quoteJson(clockMacStr) + ",\"uptime_ms\":" + String(millis());
+    s += ",\"psram_kb\":" + String(ESP.getPsramSize() / 1024U) + ",\"psram_free_kb\":" + String(ESP.getFreePsram() / 1024U);
+    s += ",\"heap_free_kb\":" + String(ESP.getFreeHeap() / 1024U) + ",\"flash_mb\":" + String(ESP.getFlashChipSize() / (1024U * 1024U));
+    s += ",\"fs_total_kb\":" + String(fsMounted ? (LittleFS.totalBytes() / 1024U) : 0) + ",\"fs_used_kb\":" + String(fsMounted ? (LittleFS.usedBytes() / 1024U) : 0) + "}";
+    server.send(200, "application/json", s);
   });
   server.on("/message", HTTP_POST, [] { messageRoute(false); });
 
@@ -2085,7 +2240,242 @@ void setup() {
     reply(apActive ? 200 : 503, apActive ? "Setup Wi-Fi opened for 1 minute." : "Could not start setup Wi-Fi.");
   });
 
+  server.on("/api/printer", HTTP_GET, [] {
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "application/json", Printer::statusJson());
+  });
+  server.on("/api/printer", HTTP_POST, [] {
+    if (!authorized()) return;
+    uint8_t slot = uint8_t(constrain(server.hasArg("slot") ? server.arg("slot").toInt() : 0, 0, Printer::MAX_PRINTERS - 1));
+    Printer::SlotConfig c = Printer::getSlotConfig(slot);
+    if (server.hasArg("type")) c.type = uint8_t(constrain(server.arg("type").toInt(), 0, 5));
+    if (server.hasArg("name")) { c.name = server.arg("name"); c.name.trim(); }
+    if (server.hasArg("host")) { c.host = server.arg("host"); c.host.trim(); }
+    if (server.hasArg("port")) {
+      int p = server.arg("port").toInt();
+      c.port = (p >= 1 && p <= 65535) ? uint16_t(p) : Printer::defaultPort(c.type);
+    }
+    if (server.hasArg("serial")) { c.serial = server.arg("serial"); c.serial.trim(); }
+    if (server.hasArg("apiKey")) {
+      String k = server.arg("apiKey");
+      k.trim();
+      if (k.length() || server.hasArg("clearKey")) c.apiKey = k;
+    }
+    Printer::saveSlotConfig(prefs, storageReady, slot, c);
+
+    Printer::GlobalConfig g = Printer::getGlobalConfig();
+    if (server.hasArg("pollSec")) g.pollSec = uint16_t(constrain(server.arg("pollSec").toInt(), 3, 120));
+    g.notifyStart = server.hasArg("notifyStart");
+    g.notifyDone = server.hasArg("notifyDone");
+    g.autoSwitch = server.hasArg("autoSwitch");
+    g.touchFlip = server.hasArg("touchFlip");
+    Printer::saveGlobalConfig(prefs, storageReady, g);
+
+    if (c.type != Printer::TYPE_OFF) Printer::pollSlot(slot);
+    renderDisplay();
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "application/json", Printer::statusJson());
+  });
+  server.on("/api/printer/test", HTTP_POST, [] {
+    if (!authorized()) return;
+    uint8_t slot = uint8_t(constrain(server.hasArg("slot") ? server.arg("slot").toInt() : 0, 0, Printer::MAX_PRINTERS - 1));
+    Printer::pollSlot(slot);
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "application/json", Printer::statusJson());
+  });
+  server.on("/api/printer/toggle", HTTP_POST, [] {
+    if (!authorized()) return;
+    Printer::toggleView();
+    renderDisplay();
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "application/json", Printer::statusJson());
+  });
+
+  server.on("/api/apps", HTTP_GET, [] {
+    String s = "{\"apps\":" + AppEngine::listJson() + ",\"starters\":" + AppEngine::startersJson() + "}";
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "application/json", s);
+  });
+  server.on("/api/apps/detail", HTTP_GET, [] {
+    String id = server.arg("id");
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "application/json", AppEngine::detailJson(id));
+  });
+  server.on("/api/apps/code", HTTP_GET, [] {
+    String id = server.arg("id");
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "text/plain; charset=utf-8", AppEngine::getCode(id));
+  });
+  server.on("/api/apps/save", HTTP_POST, [] {
+    if (!authorized()) return;
+    String outId, outErr;
+    bool ok = AppEngine::saveAppCode(server.arg("id"), server.arg("code"), outId, outErr);
+    if (!ok) { reply(400, outErr.length() ? outErr : "Save failed"); return; }
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "application/json", "{\"ok\":true,\"id\":" + quoteJson(outId) + "}");
+  });
+  server.on("/api/apps/config", HTTP_POST, [] {
+    if (!authorized()) return;
+    String id = server.arg("id"), outErr;
+    String kv;
+    for (int i = 0; i < server.args(); ++i) {
+      String k = server.argName(i);
+      if (k == "_token" || k == "id") continue;
+      String v = server.arg(i);
+      v.replace("\n", " ");
+      v.replace("\r", "");
+      kv += k + "=" + v + "\n";
+    }
+    bool ok = AppEngine::saveAppConfig(id, kv, outErr);
+    if (!ok) { reply(400, outErr.length() ? outErr : "Config error"); return; }
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "application/json", AppEngine::detailJson(id));
+  });
+  server.on("/api/apps/toggle", HTTP_POST, [] {
+    if (!authorized()) return;
+    String id = server.arg("id"), outErr;
+    bool hasEn = server.hasArg("enabled"), en = server.arg("enabled") == "1" || server.arg("enabled") == "true";
+    bool hasPin = server.hasArg("pinToTap"), pin = server.arg("pinToTap") == "1" || server.arg("pinToTap") == "true";
+    bool ok = AppEngine::setAppFlags(id, hasEn, en, hasPin, pin, outErr);
+    if (!ok) { reply(400, outErr); return; }
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "application/json", AppEngine::detailJson(id));
+  });
+  server.on("/api/apps/trigger", HTTP_POST, [] {
+    if (!authorized()) return;
+    String id = server.arg("id"), outErr;
+    if (!AppEngine::triggerApp(id, outErr)) { reply(400, outErr); return; }
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "application/json", AppEngine::detailJson(id));
+  });
+  server.on("/api/apps/delete", HTTP_POST, [] {
+    if (!authorized()) return;
+    String id = server.arg("id"), outErr;
+    if (!AppEngine::deleteApp(id, outErr)) { reply(400, outErr); return; }
+    reply(200, "Deleted app: " + id);
+  });
+  server.on("/api/touch", HTTP_POST, [] {
+    if (!authorized()) return;
+    for (uint8_t i = 0; i < MAX_TOUCH_PADS; ++i) {
+      String ps = "p" + String(i) + "_pin";
+      String ss = "p" + String(i) + "_sens";
+      String as = "p" + String(i) + "_act";
+      bool pinChanged = false;
+      if (server.hasArg(ps)) {
+        int np = server.arg(ps).toInt();
+        int8_t validated = (np >= 0 && isValidTouchPin(np)) ? int8_t(np) : -1;
+        if (validated != touchPads[i].pin) {
+          touchPads[i].pin = validated;
+          pinChanged = true;
+        }
+      }
+      if (server.hasArg(ss)) {
+        touchPads[i].sensPct = uint8_t(constrain(server.arg(ss).toInt(), 1, 25));
+      }
+      if (server.hasArg(as)) {
+        touchPads[i].action = uint8_t(constrain(server.arg(as).toInt(), 0, 5));
+      }
+      if (storageReady) {
+        prefs.putChar(("tp" + String(i) + "p").c_str(), touchPads[i].pin);
+        prefs.putUChar(("tp" + String(i) + "s").c_str(), touchPads[i].sensPct);
+        prefs.putUChar(("tp" + String(i) + "a").c_str(), touchPads[i].action);
+      }
+      if (pinChanged) calibrateTouchPad(i);
+    }
+    reply(200, "Touch pad settings saved & calibrated.");
+  });
+  server.on("/api/touch/calibrate", HTTP_POST, [] {
+    if (!authorized()) return;
+    initTouch();
+    reply(200, "Touch baselines recalibrated.");
+  });
+  server.on("/api/apps/starter", HTTP_POST, [] {
+    if (!authorized()) return;
+    String outId, outErr;
+    if (!AppEngine::installStarter(server.arg("starter"), outId, outErr)) { reply(400, outErr); return; }
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "application/json", "{\"ok\":true,\"id\":" + quoteJson(outId) + "}");
+  });
+
+  // Tier-2 Packaged Plugin & GitHub Store routes
+  server.on("/api/plugins", HTTP_GET, [] {
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "application/json", "{\"plugins\":" + AppEngine::pluginsJson() + ",\"apps\":" + AppEngine::listJson() + "}");
+  });
+  server.on("/api/plugins/state", HTTP_GET, [] {
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "application/json", AppEngine::detailJson(server.arg("id")));
+  });
+  server.on("/api/plugins/history", HTTP_GET, [] {
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "application/json", AppEngine::historyJson(server.arg("id"), server.arg("series")));
+  });
+  server.on("/api/plugins/msg", HTTP_POST, [] {
+    if (!authorized()) return;
+    String id = server.arg("id"), outErr;
+    if (!AppEngine::sendPluginMessage(id, server.arg("payload"), outErr)) { reply(400, outErr); return; }
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "application/json", AppEngine::detailJson(id));
+  });
+  server.on("/api/catalog/fetch", HTTP_POST, [] {
+    if (!authorized()) return;
+    String body, outErr;
+    if (!AppEngine::fetchRemoteUrl(server.arg("url"), body, outErr)) { reply(400, outErr); return; }
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "application/json", body);
+  });
+  server.on("/api/plugins/install", HTTP_POST, [] {
+    if (!authorized()) return;
+    String outId, outErr;
+    if (!AppEngine::installFromUrl(server.arg("kind"), server.arg("url"), outId, outErr)) { reply(400, outErr); return; }
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "application/json", "{\"ok\":true,\"id\":" + quoteJson(outId) + "}");
+  });
+  server.on("/api/plugins/upload", HTTP_POST, [] {
+    if (!authorized()) return;
+    String outErr;
+    bool fin = server.arg("finish") == "1" || server.arg("finish") == "true";
+    if (!AppEngine::savePluginFile(server.arg("id"), server.arg("file"), server.arg("content"), fin, outErr)) { reply(400, outErr); return; }
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "application/json", "{\"ok\":true}");
+  });
+  server.on("/api/plugins/delete", HTTP_POST, [] {
+    if (!authorized()) return;
+    String outErr;
+    if (!AppEngine::deletePlugin(server.arg("id"), outErr)) { reply(400, outErr); return; }
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "application/json", "{\"ok\":true}");
+  });
+
   server.onNotFound([] {
+    String uri = server.uri();
+    if (fsMounted && uri.startsWith("/plugin/")) {
+      String rest = uri.substring(8);
+      int sl = rest.indexOf('/');
+      String pid = (sl >= 0) ? rest.substring(0, sl) : rest;
+      String rel = (sl >= 0) ? rest.substring(sl + 1) : String("index.html");
+      if (!rel.length()) rel = "index.html";
+      bool safe = pid.length() > 0 && pid.indexOf("..") < 0 && rel.indexOf("..") < 0 && rel.indexOf('\\') < 0;
+      if (safe) {
+        String path = "/plugins/" + pid + "/" + rel;
+        if (LittleFS.exists(path)) {
+          String ct = "text/plain";
+          if (rel.endsWith(".html") || rel.endsWith(".htm")) ct = "text/html; charset=utf-8";
+          else if (rel.endsWith(".js")) ct = "application/javascript; charset=utf-8";
+          else if (rel.endsWith(".css")) ct = "text/css; charset=utf-8";
+          else if (rel.endsWith(".json")) ct = "application/json";
+          else if (rel.endsWith(".svg")) ct = "image/svg+xml";
+          else if (rel.endsWith(".png")) ct = "image/png";
+          File f = LittleFS.open(path, "r");
+          if (f) {
+            server.sendHeader("Cache-Control", "no-store");
+            server.streamFile(f, ct);
+            f.close();
+            return;
+          }
+        }
+      }
+    }
     if (apActive) {
       server.sendHeader("Location", "http://192.168.4.1/");
       server.send(302, "text/plain", "");
@@ -2110,7 +2500,35 @@ void loop() {
   static uint32_t lastDraw = 0;
   const uint32_t now = millis();
   Smoker::service(now, WiFi.status() == WL_CONNECTED && !apActive, cfg.h24);
-  uint32_t interval = Smoker::displayActive() ? 35U : 200U;
+  AppEngine::tick(now, WiFi.status() == WL_CONNECTED && !apActive);
+  Printer::tick();
+  {
+    const Printer::GlobalConfig& pc = Printer::getGlobalConfig();
+    const bool multi = Printer::enabledCount() > 1;
+    for (uint8_t i = 0; i < Printer::MAX_PRINTERS; ++i) {
+      const Printer::SlotStatus& ps = Printer::getSlotStatus(i);
+      const Printer::SlotConfig& sc = Printer::getSlotConfig(i);
+      String tag = (multi && sc.name.length()) ? (sc.name + " ") : String("PRINT ");
+      if (ps.justStarted) {
+        Printer::clearSlotEvents(i);
+        if (pc.autoSwitch) Printer::setViewActive(true);
+        if (pc.notifyStart && !sequencedMessage.isActive() && !reminderSequencer.isActive()) {
+          executeLocalMessage("text", tag + "STARTED!", 40, 8, 1000);
+        }
+      } else if (ps.justFinished) {
+        Printer::clearSlotEvents(i);
+        if (pc.notifyDone && !sequencedMessage.isActive() && !reminderSequencer.isActive()) {
+          executeLocalMessage("text", tag + "COMPLETE!", 40, 12, 1000);
+        }
+      } else if (ps.justErrored) {
+        Printer::clearSlotEvents(i);
+        if (!sequencedMessage.isActive() && !reminderSequencer.isActive()) {
+          executeLocalMessage("text", tag + "ERROR!", 40, 10, 1000);
+        }
+      }
+    }
+  }
+  uint32_t interval = (AppEngine::displayActive() || Smoker::displayActive()) ? 35U : (Printer::displayActive() ? 50U : 200U);
   if (sequencedMessage.isActive() || reminderSequencer.isActive()) {
     interval = 15U;
   } else if (animationPlayer.isActive()) {

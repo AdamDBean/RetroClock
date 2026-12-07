@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root{--bg:#0c0f12;--panel:#14191f;--line:#2b3540;--amber:#ffb347;--red:#ff5e5e;--cyan:#4dd4ff;--txt:#e6edf3;--muted:#8b97a6}
+  body{margin:0;padding:12px;background:var(--bg);color:var(--txt);font:13px/1.4 monospace}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:10px}
+  .card{background:var(--panel);border:1px solid var(--line);padding:10px}
+  .val{font-size:26px;font-weight:bold}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  button{background:#1d252e;color:var(--amber);border:1px solid var(--amber);padding:6px 10px;cursor:pointer;font:inherit}
+  svg{width:100%;height:220px;background:#080a0c;border:1px solid var(--line);display:block}
+</style>
+</head>
+<body>
+  <div class="row">
+    <strong style="color:var(--amber)">TEMPSPIKE SMOKER (TIER-2 + PSRAM GRAPH)</strong>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button onclick="sendMsg('ack')">Ack / Scroll ▶</button>
+      <button onclick="sendMsg('sim_on')">Demo Curve</button>
+      <button onclick="sendMsg('sim_off')">Clear</button>
+    </div>
+  </div>
+  <div class="cards">
+    <div class="card"><div style="color:var(--muted)">MEAT PROBE</div><div id="meat" class="val" style="color:var(--red)">--</div></div>
+    <div class="card"><div style="color:var(--muted)">AMBIENT</div><div id="amb" class="val" style="color:var(--cyan)">--</div></div>
+    <div class="card"><div style="color:var(--muted)">STATUS</div><div id="st" style="color:var(--amber);margin-top:6px;">Listening...</div></div>
+  </div>
+  <svg id="chart" viewBox="0 0 600 220" preserveAspectRatio="none"></svg>
+<script>
+let tok='';
+async function getTok(){
+  if(tok)return tok;
+  tok=(await (await fetch('/api/status',{cache:'no-store'})).json()).token||'';
+  return tok;
+}
+async function sendMsg(payload){
+  await getTok();
+  await fetch('/api/plugins/msg',{method:'POST',body:new URLSearchParams({_token:tok,id:'smoker_ble',payload})});
+  refresh();
+}
+function poly(pts,minV,maxV,col){
+  if(!pts.length)return '';
+  const span=Math.max(1,maxV-minV);
+  const coords=pts.map((p,i)=>{
+    const x=pts.length===1?300:(i/(pts.length-1))*590+5;
+    const y=210-((p[1]-minV)/span)*195;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+  return `<polyline fill="none" stroke="${col}" stroke-width="2.5" points="${coords}"/>`;
+}
+async function refresh(){
+  try{
+    const [sr,mr,ar]=await Promise.all([
+      fetch('/api/plugins/state?id=smoker_ble',{cache:'no-store'}),
+      fetch('/api/plugins/history?id=smoker_ble&series=meat',{cache:'no-store'}),
+      fetch('/api/plugins/history?id=smoker_ble&series=ambient',{cache:'no-store'})
+    ]);
+    const s=await sr.json(),m=await mr.json(),a=await ar.json();
+    let p={};try{p=JSON.parse(s.pub||'{}');}catch(e){}
+    const u=p.unit||'F';
+    document.getElementById('meat').textContent=p.has?(p.meat.toFixed(1)+'°'+u):'--';
+    document.getElementById('amb').textContent=p.has?(p.amb.toFixed(1)+'°'+u):'--';
+    document.getElementById('st').textContent=s.status||'Listening...';
+    const mp=m.points||[],ap=a.points||[];
+    const all=[...mp.map(x=>x[1]),...ap.map(x=>x[1])];
+    const minV=all.length?Math.min(...all)-5:60,maxV=all.length?Math.max(...all)+5:250;
+    document.getElementById('chart').innerHTML=
+      `<line x1="0" y1="110" x2="600" y2="110" stroke="#1b222a" stroke-dasharray="4"/>`+
+      poly(ap,minV,maxV,'#4dd4ff')+poly(mp,minV,maxV,'#ff5e5e');
+  }catch(e){}
+}
+refresh();setInterval(refresh,1500);
+</script>
+</body>
+</html>

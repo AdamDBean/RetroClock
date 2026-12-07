@@ -166,6 +166,7 @@ public:
     uint16_t cycleIntervalMs;
     bool active;
     bool alternate;
+    bool stopAfterOnce;
     bool inCycleClockPhase;
     uint32_t cyclePhaseStartedAt;
 
@@ -176,7 +177,7 @@ public:
 
     Sequencer() : segmentCount(0), currentIdx(0), segmentStartedAt(0), messageStartedAt(0),
                   durationMs(0), speed(40), cycleIntervalMs(1000), active(false),
-                  alternate(false), inCycleClockPhase(false), cyclePhaseStartedAt(0),
+                  alternate(false), stopAfterOnce(false), inCycleClockPhase(false), cyclePhaseStartedAt(0),
                   slotsPtr(nullptr), slotCount(0) {}
 
     void setSlots(const AnimationCore::Animation* slots, size_t count) {
@@ -185,7 +186,7 @@ public:
     }
 
     template<class Glyph>
-    void start(const char* text, bool cycle, uint16_t spd, uint32_t durMs, uint16_t interval, uint32_t nowMs, Glyph glyph) {
+    void start(const char* text, bool cycle, uint16_t spd, uint32_t durMs, uint16_t interval, uint32_t nowMs, Glyph glyph, bool once = false) {
         segmentCount = parseSegments(text, slotsPtr, slotCount, segments, MAX_SEGMENTS);
         if (segmentCount == 0) {
             stop();
@@ -196,6 +197,7 @@ public:
         durationMs = durMs;
         cycleIntervalMs = interval ? interval : 1000;
         alternate = cycle;
+        stopAfterOnce = once;
         inCycleClockPhase = false;
         messageStartedAt = nowMs;
         active = true;
@@ -237,7 +239,10 @@ public:
         }
 
         if (currentIdx >= segmentCount) {
-            if (alternate) {
+            if (stopAfterOnce) {
+                stop();
+                return;
+            } else if (alternate) {
                 inCycleClockPhase = true;
                 cyclePhaseStartedAt = nowMs;
                 return;
@@ -279,7 +284,10 @@ public:
     void advanceSegment(uint32_t nowMs, Glyph glyph) {
         currentIdx++;
         if (currentIdx >= segmentCount) {
-            if (alternate) {
+            if (stopAfterOnce) {
+                stop();
+                return;
+            } else if (alternate) {
                 inCycleClockPhase = true;
                 cyclePhaseStartedAt = nowMs;
                 textPlayer.stop();

@@ -22,6 +22,7 @@ A beginner-friendly, Wi-Fi-connected 8×32 retro LED matrix clock built with an 
 ## Quick Start (3 Steps)
 
 ### Step 1: Gather Parts & Print the Case
+* **Print time & filament:** **2 plates**, ~**200 g total PLA**, ~**6h 30m** total print time (Plate 1: outer shell; Plate 2: legs & internal mounts—no AMS required!).
 * See **[BOM.md](BOM.md)** for the full Amazon parts list, search fallbacks, and per-clock cost breakdown (~**\$17–\$20 per clock**).
 * See **[hardware/README.md](hardware/README.md)** for 3D-printed enclosure files and assembly notes.
 

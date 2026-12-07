@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root{--bg:#0c0f12;--panel:#14191f;--line:#2b3540;--amber:#ffb347;--green:#5ee37d;--txt:#e6edf3;--muted:#8b97a6}
+  body{margin:0;padding:12px;background:var(--bg);color:var(--txt);font:13px/1.4 monospace}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+  .card{background:var(--panel);border:1px solid var(--line);padding:10px}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .bar{height:8px;background:#080a0c;border:1px solid var(--line);margin:8px 0}
+  .fill{height:100%;background:var(--amber);width:0%;transition:width .3s}
+  input,select{width:100%;box-sizing:border-box;background:#080a0c;color:var(--txt);border:1px solid var(--line);padding:5px;margin:3px 0 6px;font:inherit}
+  button{background:#1d252e;color:var(--amber);border:1px solid var(--amber);padding:5px 10px;cursor:pointer;font:inherit}
+  .muted{color:var(--muted);font-size:11px}
+</style>
+</head>
+<body>
+  <div class="row" style="margin-bottom:10px;">
+    <strong style="color:var(--amber)">3D PRINTER MONITOR (TIER-2 PLUGIN)</strong>
+    <div>
+      <button onclick="sendMsg('poll')">Poll Now</button>
+      <button onclick="trigger()">Show on Clock ▶</button>
+    </div>
+  </div>
+  <div id="grid" class="grid"></div>
+<script>
+let tok='',built=false;
+async function getTok(){
+  if(tok)return tok;
+  const r=await fetch('/api/status',{cache:'no-store'});
+  tok=(await r.json()).token||'';
+  return tok;
+}
+async function sendMsg(payload){
+  await getTok();
+  const r=await fetch('/api/plugins/msg',{method:'POST',body:new URLSearchParams({_token:tok,id:'printer_monitor',payload})});
+  if(r.ok)render(await r.json());
+}
+async function trigger(){
+  await getTok();
+  await fetch('/api/apps/trigger',{method:'POST',body:new URLSearchParams({_token:tok,id:'printer_monitor'})});
+}
+function saveSlot(i){
+  const en=document.getElementById('en'+i).checked?'1':'0';
+  const nm=document.getElementById('nm'+i).value.replaceAll('|',' ');
+  const tp=document.getElementById('tp'+i).value;
+  const ip=document.getElementById('ip'+i).value.trim();
+  sendMsg(`save|${i}|${en}|${nm}|${tp}|${ip}`);
+}
+function render(d){
+  let arr=[];
+  try{arr=JSON.parse(d.pub||'[]');}catch(e){}
+  const g=document.getElementById('grid');
+  if(!built && arr.length===4){
+    built=true;
+    g.innerHTML=arr.map((s,k)=>{const i=k+1;return `<div class="card">
+      <div class="row"><strong>Slot ${i}</strong><span id="st${i}" style="color:var(--green)">${s.state}</span></div>
+      <div class="bar"><div id="bar${i}" class="fill" style="width:${s.prog||0}%"></div></div>
+      <div class="muted" id="fl${i}">${s.file||'No active file'}</div>
+      <label class="muted"><input type="checkbox" id="en${i}" style="width:auto" ${s.en?'checked':''}> Enable</label>
+      <input id="nm${i}" value="${s.name}" placeholder="Name">
+      <select id="tp${i}"><option value="moonraker" ${s.typ==='moonraker'?'selected':''}>Moonraker/Klipper</option><option value="octoprint" ${s.typ==='octoprint'?'selected':''}>OctoPrint</option><option value="prusalink" ${s.typ==='prusalink'?'selected':''}>PrusaLink</option></select>
+      <input id="ip${i}" value="${s.ip}" placeholder="192.168.1.50 or host:port">
+      <button onclick="saveSlot(${i})">Save Slot ${i}</button>
+    </div>`;}).join('');
+  }else{
+    arr.forEach((s,k)=>{const i=k+1;
+      const st=document.getElementById('st'+i),b=document.getElementById('bar'+i),fl=document.getElementById('fl'+i);
+      if(st)st.textContent=s.state+(s.state==='Printing'?` (${Math.round(s.prog)}%)`:'');
+      if(b)b.style.width=(s.prog||0)+'%';
+      if(fl)fl.textContent=s.file||'Idle';
+    });
+  }
+}
+async function poll(){
+  try{
+    const r=await fetch('/api/plugins/state?id=printer_monitor',{cache:'no-store'});
+    if(r.ok)render(await r.json());
+  }catch(e){}
+}
+poll();setInterval(poll,2000);
+</script>
+</body>
+</html>

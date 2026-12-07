@@ -13,6 +13,7 @@
 #include "SmokerUi.h"
 #include "SmokerDirect.h"
 #include "SmokerHistory.h"
+#include "AppEngine.h"
 #include "TempSpikeCore.h"
 #include "TextCore.h"
 
@@ -141,6 +142,14 @@ void receive(const NimBLEAdvertisedDevice* device) {
 
 class ScanCallbacks final : public NimBLEScanCallbacks {
   void onResult(const NimBLEAdvertisedDevice* device) override {
+    if (device) {
+      std::string mfg = device->getManufacturerData();
+      AppEngine::pushBleAdv(device->getAddress().toString().c_str(),
+                            device->getName().c_str(),
+                            int8_t(device->getRSSI()),
+                            reinterpret_cast<const uint8_t*>(mfg.data()),
+                            mfg.size());
+    }
     if (scan == Scan::Listening) receive(device);
   }
 };
@@ -151,7 +160,7 @@ bool startScan(uint32_t now) {
   if (!radioReady) {
     // Both Bluetooth hosts share the ESP32-S3 controller. Keep Wi-Fi modem
     // sleep enabled and verify it before invoking the shared startup code.
-    if (settings.putBool("trial", true) != 1) return false;
+    if (enabled && settings.putBool("trial", true) != 1) return false;
     WiFi.setSleep(true);
     wifi_ps_type_t mode = WIFI_PS_NONE;
     if (esp_wifi_get_ps(&mode) != ESP_OK || mode != WIFI_PS_MIN_MODEM ||
@@ -474,13 +483,19 @@ void service(uint32_t now, bool wifiReady, bool use24Hour) {
     candidate.at = now;
     directWanted = true;
   }
+  const bool appBle = AppEngine::wantsBleScan();
   const bool prepareDirect = enabled && directWanted && testedThisBoot;
-  if (!enabled || prepareDirect || SmokerDirect::busy()) stopScan();
+  if ((!enabled && !appBle) || prepareDirect || SmokerDirect::busy()) stopScan();
+  if (!enabled && !appBle && scan == Scan::Idle && radioReady && !SmokerDirect::busy()) {
+    NimBLEDevice::deinit(true);
+    radioReady = false;
+    WiFi.setSleep(false);
+  }
   if (prepareDirect && scan == Scan::Idle) {
     SmokerDirect::connect(candidate.peer, now);
     directWanted = false;
   }
-  if (enabled && !prepareDirect && !SmokerDirect::busy() && scan == Scan::Idle &&
+  if ((enabled || appBle) && !prepareDirect && !SmokerDirect::busy() && scan == Scan::Idle &&
       (radioReady || (wifiReady && now - wifiSince >= 5000))) {
     if (!startScan(now)) scan = Scan::Failed;
   }

@@ -77,6 +77,7 @@ void work(void*) {
 }
 
 bool begin() {
+  if (peers && readings) return true;
   peers = xQueueCreate(1, sizeof(Peer));
   readings = xQueueCreate(1, sizeof(Sample));
   if (peers && readings && xTaskCreate(work, "smoker-ble", 6144, nullptr, 1, nullptr) == pdPASS) return true;

@@ -2,8 +2,9 @@
 
 ## Estimated Cost: ~\$17–\$20 per clock *(using filament you already own)*
 
+* **Print stats:** ~**200 g total PLA** across **2 plates** (~**6h 30m** total print time on a standard bed-slinger—no AMS/multicolor unit needed!).
 * **Why the Amazon cart looks higher upfront (~\$36–\$46 before filament):** Amazon sells the ESP32-S3, MAX7219 LED matrix, and lighting gel sheets in **multipacks**, which makes the per-clock cost very low and gives you spares to build **2–3 clocks** (for a desk, kids' room, or gifts).
-* **Filament tip:** Any standard PLA you already have on hand works great for the entire case, legs, and internal mounts. The specific filaments below are just what was used in the prototype photos.
+* **Filament tip:** Any standard PLA you already have on hand works great for the entire case, legs, and internal mounts (~200 g ≈ **\$3–\$4** worth of filament). The specific filaments below are just what was used in the prototype photos.
 
 ---
 
