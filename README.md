@@ -52,6 +52,7 @@ See **[WIRING.md](WIRING.md)** for full beginner photos/notes, optional touch pa
 
 ### Step 4: Gather / Print &amp; Assemble (Wires Stay Connected!)
 * **Print time &amp; filament:** **2 plates**, ~**200 g total PLA**, ~**6h 30m** total print time (Plate 1: outer shell; Plate 2: legs &amp; internal mounts—no AMS required!).
+* **Gel cutting:** Print **[Gel_Cutting_Template_R1m.pdf](hardware/Gel_Cutting_Template_R1m.pdf)** (2 oval outlines per page) at **100% / Actual Size**, tape your smoked gel to the **back** of the paper, and cut along the **printed side**.
 * Leave all 5 wires plugged in and mount the display + ESP32-S3 inside the shell. See **[BOM.md](BOM.md)** and **[hardware/README.md](hardware/README.md)**.
 
 ---
