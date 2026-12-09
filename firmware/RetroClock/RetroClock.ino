@@ -345,11 +345,6 @@ void loadSettings() {
     defaultName = "Prototype 3";
   }
   clockFriendlyName = prefs.getString("name", defaultName);
-  if (clockFriendlyName == "Living Room" || clockFriendlyName == "Living room" || clockFriendlyName == "Prototype 1") {
-    clockFriendlyName = "Prototype 3";
-  } else if (clockFriendlyName == "Basement" || clockFriendlyName == "Basement Gaming Room" || clockFriendlyName == "Basement gaming room" || clockFriendlyName == "Basement clock") {
-    clockFriendlyName = "Prototype 2";
-  }
 
   const String savedReminder = prefs.getString("reminder", "");
   int a = savedReminder.indexOf('|'), b = savedReminder.indexOf('|', a + 1), c = savedReminder.indexOf('|', b + 1), d = savedReminder.indexOf('|', c + 1);
@@ -2013,6 +2008,79 @@ void wifiRoute() {
   pendingAt = millis() + 800;
 }
 
+// USB setup protocol. Credentials are never printed; commands are newline-delimited
+// and text fields are hex-encoded UTF-8 so network names cannot break framing.
+static bool usbDecode(const String& encoded, String& out) {
+  if (encoded.length() % 2) return false;
+  out = "";
+  for (unsigned i = 0; i < encoded.length(); i += 2) {
+    char a = encoded[i], b = encoded[i + 1];
+    auto digit = [](char c) -> int { if (c >= '0' && c <= '9') return c - '0'; if (c >= 'a' && c <= 'f') return c - 'a' + 10; if (c >= 'A' && c <= 'F') return c - 'A' + 10; return -1; };
+    int hi = digit(a), lo = digit(b);
+    if (hi < 0 || lo < 0 || (hi == 0 && lo == 0)) return false;
+    out += char((hi << 4) | lo);
+  }
+  return true;
+}
+
+static void usbSetupCommand(const String& line) {
+  if (line == "RC1 HELLO") {
+    Serial.println("RC1 {\"type\":\"hello\",\"version\":1}");
+  } else if (line == "RC1 SCAN") {
+    if (WiFi.getMode() == WIFI_OFF) WiFi.mode(WIFI_STA);
+    int count = WiFi.scanNetworks(false, true);
+    if (count < 0) { Serial.println("RC1 {\"type\":\"error\",\"message\":\"Wi-Fi scan failed\"}"); return; }
+    for (int i = 0; i < count && i < 40; ++i) {
+      if (!WiFi.SSID(i).length()) continue;
+      Serial.print("RC1 {\"type\":\"network\",\"ssid\":");
+      Serial.print(quoteJson(WiFi.SSID(i)));
+      Serial.printf(",\"rssi\":%d,\"open\":%s}\n", WiFi.RSSI(i), WiFi.encryptionType(i) == WIFI_AUTH_OPEN ? "true" : "false");
+    }
+    WiFi.scanDelete();
+    Serial.println("RC1 {\"type\":\"scanDone\"}");
+  } else if (line == "RC1 STATUS") {
+    bool connected = WiFi.status() == WL_CONNECTED;
+    Serial.print("RC1 {\"type\":\"status\",\"connected\":"); Serial.print(connected ? "true" : "false");
+    Serial.print(",\"ip\":"); Serial.print(quoteJson(connected ? WiFi.localIP().toString() : String("")));
+    Serial.print(",\"hostname\":"); Serial.print(quoteJson(clockHostname)); Serial.println("}");
+  } else if (line.startsWith("RC1 SET ")) {
+    int a = line.indexOf(' ', 8), b = a < 0 ? -1 : line.indexOf(' ', a + 1);
+    String name, ssid, password;
+    if (a < 0 || b < 0 || !usbDecode(line.substring(8, a), name) || !usbDecode(line.substring(a + 1, b), ssid) || !usbDecode(line.substring(b + 1), password)) {
+      Serial.println("RC1 {\"type\":\"error\",\"message\":\"Invalid setup data\"}"); return;
+    }
+    name.trim();
+    if (!name.length() || name.length() > 32 || !ssid.length() || ssid.length() > 32 || password.length() > 63 || (password.length() && password.length() < 8)) {
+      Serial.println("RC1 {\"type\":\"error\",\"message\":\"Check name, network and password lengths\"}"); return;
+    }
+    if (!storageReady || prefs.putString("name", name) != name.length() || prefs.putString("ssid", ssid) != ssid.length()) {
+      Serial.println("RC1 {\"type\":\"error\",\"message\":\"Could not save settings\"}"); return;
+    }
+    prefs.putString("pass", password);
+    if (!prefs.isKey("pass") || prefs.getString("pass", "") != password) {
+      Serial.println("RC1 {\"type\":\"error\",\"message\":\"Could not save password\"}"); return;
+    }
+    clockFriendlyName = name; cfg.ssid = ssid; cfg.password = password;
+    refreshMdnsHostname(); pendingWiFi = true; pendingAt = millis() + 500;
+    Serial.println("RC1 {\"type\":\"saved\"}");
+  }
+}
+
+void serviceUsbSetup() {
+  static String line;
+  static bool overflow = false;
+  while (Serial.available()) {
+    char c = char(Serial.read());
+    if (c == '\n') {
+      if (!overflow) { if (line.endsWith("\r")) line.remove(line.length() - 1); usbSetupCommand(line); }
+      line = ""; overflow = false;
+    } else if (!overflow) {
+      if (line.length() < 300) line += c;
+      else { line = ""; overflow = true; }
+    }
+  }
+}
+
 void setup() {
   Serial.begin(115200);
 
@@ -2492,6 +2560,7 @@ void setup() {
 }
 
 void loop() {
+  serviceUsbSetup();
   server.handleClient();
   if (apActive) dns.processNextRequest();
   serviceWiFi();

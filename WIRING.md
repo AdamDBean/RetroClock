@@ -54,7 +54,7 @@ If you want to tap the top of the clock to trigger applets, switch modes, or cyc
    - Press and **hold** the **`BOOT`** button.
    - While holding `BOOT`, **tap and release** the **`RST`** (Reset) button.
    - **Release `BOOT`**. On many N16R8 boards, the onboard LED turns **solid yellow/amber**—that means it's waiting for firmware!
-4. Click **Install Retro Clock Firmware** and choose your board's serial port.
+4. Enter a clock name, click **Install Retro Clock Firmware**, and choose your board's serial port.
 5. **Erase option:**
    - **First time on a new board:** Check **Erase device** so factory test code is cleared and plugin storage formats cleanly.
    - **Updating an existing RetroClock:** Leave **Erase device** **unchecked** to keep your Wi-Fi & settings.
@@ -67,8 +67,8 @@ If you want to tap the top of the clock to trigger applets, switch modes, or cyc
 1. Tap the **`RST`** button on the ESP32-S3 once (or unplug and replug USB-C).
 2. Within **5–10 seconds**, the LED matrix should light up and scroll **`RetroClock-XXXX  192.168.4.1`**.
    - **Screen completely dark?** Double-check you plugged into **`IN`** (not `OUT`), verify `DIN=4`, `CS=5`, `CLK=6`, `VCC`, `GND`, and press `RST`.
-3. Connect your phone or laptop to the Wi-Fi network **`RetroClock-XXXX`** (password: **`clock-setup`**).
-4. Open **`http://192.168.4.1`**, select your home Wi-Fi, enter your password and timezone, and click **Save**.
+3. Close the installer window, then click **Connect for Wi-Fi setup** on the installer page. Select the clock’s USB port. Scan for a 2.4 GHz network or type its name manually, enter its password, and click **Save and connect**.
+4. Open the clock address shown and set your timezone. If USB setup is unavailable, join **`RetroClock-XXXX`** (password **`clock-setup`**) and open **`http://192.168.4.1`** to configure Wi-Fi instead.
 5. Once connected to home Wi-Fi, the clock scrolls its address (e.g. `http://retroclock.local` and its IP). Open **`http://<clock-ip>`** (`http://`, not `https://`) in your browser:
    - Confirm the time appears cleanly and right-side-up (use the Web UI **Clock Face → Mirror / Flip / Rotation** toggles if needed).
 

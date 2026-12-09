@@ -60,6 +60,12 @@
       --esp-tools-button-color: var(--accent);
       --esp-tools-button-text-color: #ffffff;
     }
+    input, select, .setup-button { font: inherit; border-radius: 6px; padding: 10px; }
+    input, select { width: 100%; margin: 5px 0 12px; background: #080b14; color: var(--ink); border: 1px solid var(--border); }
+    .setup-button { background: var(--accent); color: white; border: 1px solid white; cursor: pointer; margin: 4px 4px 4px 0; }
+    .setup-button:disabled { opacity: .5; cursor: default; }
+    label { display: block; }
+    #setupStatus { white-space: pre-wrap; overflow-wrap: anywhere; }
     code {
       background: #080b14;
       padding: 2px 6px;
@@ -76,6 +82,9 @@
       <p class="muted">Zero coding or IDE required. Recommended order: <strong>1. Wire Display → 2. Flash → 3. Test Display → 4. Assemble Case</strong> (wires stay plugged in!).</p>
       <p style="margin:8px 0 0;"><a href="wiring.html" style="font-weight:bold;">🔌 Step 1: Open Simple 5-Wire Wiring &amp; Test Guide →</a></p>
 
+      <label for="clockName">1. Choose a name for your clock</label>
+      <input id="clockName" maxlength="32" placeholder="Living Room Clock" autocomplete="off">
+      <p class="muted">Next, install the firmware. You’ll choose Wi-Fi after the clock starts.</p>
       <div class="install-box">
         <esp-web-install-button manifest="manifest.json">
           <button slot="activate" style="background:#e60012;color:#fff;border:2px solid #fff;padding:12px 24px;font-family:inherit;font-size:1rem;font-weight:bold;border-radius:6px;cursor:pointer;">
@@ -104,18 +113,29 @@
     </div>
 
     <div class="card">
-      <h2>Step 3 &amp; 4: Test Display, Wi-Fi &amp; Assemble</h2>
-      <ol>
-        <li>After flashing reaches 100%, tap <code>RST</code> once (or unplug and replug USB-C).</li>
-        <li>Confirm the LED matrix scrolls <code>RetroClock-XXXX  192.168.4.1</code> within ~10 seconds. <em>(Blank? See the <a href="wiring.html">Wiring Guide</a> to verify the <code>IN</code> side and pins <code>4/5/6</code>.)</em></li>
-        <li>Join Wi-Fi network <code>RetroClock-XXXX</code> (password: <code>clock-setup</code>), open <code>http://192.168.4.1</code>, save your home Wi-Fi &amp; timezone.</li>
-        <li>Once the clock scrolls its web address (e.g. <code>http://retroclock.local</code> and IP), bookmark <code>http://...</code> (not <code>https://</code>) and verify the time reads cleanly.</li>
-        <li><strong>Assemble the case:</strong> leave all 5 Dupont wires plugged into both the display and ESP32-S3! Just tuck the wires gently as you mount everything inside the shell.</li>
-      </ol>
+      <h2>Step 3: Connect the Clock to Wi-Fi</h2>
+      <p>After installation finishes, close the installer window. If needed, tap <code>RST</code>. Keep the USB cable connected.</p>
+      <button class="setup-button" id="connectSetup" type="button">Connect for Wi-Fi setup</button>
+      <button class="setup-button" id="scanSetup" type="button" disabled>Scan for networks</button>
+      <label for="networks">Nearby networks</label>
+      <select id="networks" disabled><option value="">Enter a network manually below</option></select>
+      <label for="ssid">Network name (2.4 GHz Wi-Fi)</label>
+      <input id="ssid" maxlength="32" autocomplete="off" placeholder="Your Wi-Fi network name">
+      <label for="password">Wi-Fi password (leave blank for an open network)</label>
+      <input id="password" type="password" maxlength="63" autocomplete="new-password">
+      <button class="setup-button" id="saveSetup" type="button" disabled>Save and connect</button>
+      <p id="setupStatus" role="status" aria-live="polite">Connect the clock to scan or enter its Wi-Fi network.</p>
+      <p class="muted">Your password is sent directly to the clock over USB. It is not saved by this page.</p>
+      <p>If USB setup is unavailable, join <code>RetroClock-XXXX</code> (password <code>clock-setup</code>) and open <code>http://192.168.4.1</code> to configure Wi-Fi.</p>
+    </div>
+    <div class="card">
+      <h2>Step 4: Test &amp; Assemble</h2>
+      <p>Check the display and set your timezone in the clock’s web page. Once the time looks right, assemble the case with the wires connected. <a href="wiring.html">See the wiring and test guide</a>.</p>
       <p class="muted" style="margin-bottom:0;">
         <a href="wiring.html">🔌 Wiring &amp; Bench-Test Guide</a> · <a href="Gel_Cutting_Template_R1m.pdf" target="_blank">✂️ Gel Cutting Template (PDF)</a> · <a href="https://github.com/AdamDBean/RetroClock">← RetroClock GitHub Repository</a>
       </p>
     </div>
   </div>
+<script src="setup.js" defer></script>
 </body>
 </html>

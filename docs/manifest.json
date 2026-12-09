@@ -1,13 +1,13 @@
 {
   "name": "Retro LED Clock",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "new_install_prompt_erase": true,
   "builds": [
     {
       "chipFamily": "ESP32-S3",
       "parts": [
         {
-          "path": "firmware-s3-merged.bin",
+          "path": "firmware-s3-setup-v1.bin",
           "offset": 0
         }
       ]
