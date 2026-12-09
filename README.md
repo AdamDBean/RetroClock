@@ -2,8 +2,9 @@
 
 A beginner-friendly, Wi-Fi-connected 8×32 retro LED matrix clock built with an **ESP32-S3** and **MAX7219** display—designed for **zero soldering**, **1-click browser flashing**, and **single-screw-size (M3×10 mm) assembly**.
 
-> **1-Click Browser Flasher (No Coding / IDE Required):**  
-> Open **[https://adamdbean.github.io/RetroClock/](https://adamdbean.github.io/RetroClock/)** in desktop Chrome or Edge *(once GitHub Pages is enabled in Repo Settings → Pages → `main` / `/docs`)*.
+> **1-Click Browser Flasher &amp; Wiring Guide (No Coding / IDE Required):**  
+> • **[Wiring &amp; Bench-Test Guide](WIRING.md)** *(or [web version](https://adamdbean.github.io/RetroClock/wiring.html))*  
+> • **[1-Click USB Web Flasher](https://adamdbean.github.io/RetroClock/)** *(works in desktop Chrome, Edge, or WebSerial browsers)*
 
 ---
 
@@ -19,33 +20,39 @@ A beginner-friendly, Wi-Fi-connected 8×32 retro LED matrix clock built with an 
 
 ---
 
-## Quick Start (3 Steps)
+## Quick Start (`Wire → Flash → Test Display → Assemble`)
 
-### Step 1: Gather Parts & Print the Case
-* **Print time & filament:** **2 plates**, ~**200 g total PLA**, ~**6h 30m** total print time (Plate 1: outer shell; Plate 2: legs & internal mounts—no AMS required!).
-* See **[BOM.md](BOM.md)** for the full Amazon parts list, search fallbacks, and per-clock cost breakdown (~**\$17–\$20 per clock**).
-* See **[hardware/README.md](hardware/README.md)** for 3D-printed enclosure files and assembly notes.
+> **Tip:** Follow this exact order on your desk first! **You do NOT need to unplug the 5 display wires when putting the clock inside the 3D-printed case.**
 
-### Step 2: Wire It Up (5 Wires, Zero Soldering)
-Plug the **included Female-to-Female Dupont wires** from the **`IN`** side of the MAX7219 8×32 matrix to your ESP32-S3:
+### Step 1: Wire the Display (5 Wires, Zero Soldering)
+Plug 5 Female-to-Female Dupont wires into the **`IN`** end (NOT `OUT`) of the MAX7219 matrix, matching the printed numbers right next to your ESP32-S3 pins:
 
 | MAX7219 (`IN` side) | ESP32-S3 Pin |
 | :--- | :--- |
-| `VCC` | `3V3` *(or `5V`/`VIN` if using 5V supply)* |
+| `VCC` | `3V3` *(or `5V`)* |
 | `GND` | `GND` |
-| `DIN` | `GPIO4` |
-| `CS` | `GPIO5` |
-| `CLK` | `GPIO6` |
+| `DIN` | `4` (`GPIO4`) |
+| `CS` | `5` (`GPIO5`) |
+| `CLK` | `6` (`GPIO6`) |
 
-*(Optional Touch Mod: Tape a small strip of aluminum/copper foil to the inside front-top of the case and run 1 wire to `GPIO7`.)*
+See **[WIRING.md](WIRING.md)** for full beginner photos/notes, optional touch pads (`GPIO7` / `GPIO12`), and troubleshooting.
 
-### Step 3: Flash in Your Browser & Connect Wi-Fi
-1. Plug your ESP32-S3 into your computer using a **data-capable USB-C cable**.
-2. Open **[https://adamdbean.github.io/RetroClock/](https://adamdbean.github.io/RetroClock/)** in **Chrome** or **Edge** and click **Install Retro Clock Firmware**.
-   * *Note:* Many ESP32-S3 boards have two USB-C ports (`USB` and `UART`). If no port appears, try the other port, or hold `BOOT`, tap `RST`, and release `BOOT`.
-3. Once flashed, power the clock and join its setup Wi-Fi network **`RetroClock-XXXX`** (password: `clock-setup`).
-4. Open **`http://192.168.4.1`**, enter your home Wi-Fi & timezone, and save.
-5. After connecting, the clock scrolls its web address (e.g., `http://retroclock.local` and its IP) across the LED display. *(Make sure to bookmark `http://...`, not `https://`!)*
+### Step 2: Flash in Your Browser
+1. Plug your ESP32-S3 into your computer using a **data-capable USB-C cable** *(try the second USB-C port if `USB` vs `UART` doesn't show up)*.
+2. Open **[https://adamdbean.github.io/RetroClock/](https://adamdbean.github.io/RetroClock/)**.
+3. If flashing doesn't connect right away, **hold `BOOT` → tap `RST` → release `BOOT`** (onboard LED turns **solid yellow**).
+4. Click **Install Retro Clock Firmware**:
+   * **First time on a fresh board:** check **Erase device**.
+   * **Upgrading while keeping Wi-Fi:** leave **Erase device unchecked**.
+
+### Step 3: Test Display &amp; Wi-Fi on Your Desk
+1. Tap **`RST`** once — within ~10 seconds the LEDs should scroll **`RetroClock-XXXX  192.168.4.1`**.
+2. Join Wi-Fi **`RetroClock-XXXX`** (password: `clock-setup`), open **`http://192.168.4.1`**, and save your home Wi-Fi &amp; timezone.
+3. Wait for it to scroll its address (`http://retroclock.local` and IP), open it (`http://`, not `https://`), and confirm the clock reads cleanly.
+
+### Step 4: Gather / Print &amp; Assemble (Wires Stay Connected!)
+* **Print time &amp; filament:** **2 plates**, ~**200 g total PLA**, ~**6h 30m** total print time (Plate 1: outer shell; Plate 2: legs &amp; internal mounts—no AMS required!).
+* Leave all 5 wires plugged in and mount the display + ESP32-S3 inside the shell. See **[BOM.md](BOM.md)** and **[hardware/README.md](hardware/README.md)**.
 
 ---
 

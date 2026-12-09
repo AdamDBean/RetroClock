@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Retro LED Clock — Beginner Wiring &amp; Test Guide</title>
+  <style>
+    :root {
+      --bg: #0b0e18;
+      --panel: #141a2e;
+      --ink: #f4f6fb;
+      --muted: #98a4c4;
+      --amber: #fc9838;
+      --green: #5ee37d;
+      --accent: #e60012;
+      --border: #2f3b66;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      padding: 24px 16px;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; }
+    .card {
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 22px;
+      margin-bottom: 18px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+    h1 { margin: 0 0 8px; color: var(--amber); font-size: 1.55rem; }
+    h2 { margin: 0 0 10px; font-size: 1.12rem; color: var(--amber); }
+    .flow {
+      display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 6px;
+    }
+    .step-pill {
+      background: #080b14; border: 1px solid var(--amber); color: var(--amber);
+      padding: 6px 10px; border-radius: 6px; font-size: 0.85rem; font-weight: bold;
+    }
+    table {
+      width: 100%; border-collapse: collapse; margin: 12px 0;
+      background: #080b14; border-radius: 6px; overflow: hidden;
+    }
+    th, td {
+      border: 1px solid var(--border); padding: 9px 12px; text-align: left; font-size: 0.92rem;
+    }
+    th { color: var(--amber); background: #101528; }
+    pre {
+      background: #080b14; border: 1px solid var(--border); border-radius: 6px;
+      padding: 14px; overflow-x: auto; color: var(--green); font-size: 0.9rem;
+    }
+    code {
+      background: #080b14; padding: 2px 6px; border-radius: 4px; color: var(--amber);
+    }
+    .note {
+      background: #080b14; border-left: 4px solid var(--amber);
+      padding: 10px 14px; margin: 12px 0; font-size: 0.9rem;
+    }
+    a { color: var(--amber); }
+    .btn {
+      display: inline-block; background: var(--accent); color: #fff; text-decoration: none;
+      border: 2px solid #fff; padding: 10px 18px; border-radius: 6px; font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Retro LED Clock — Wiring &amp; Bench Test</h1>
+      <p class="muted" style="margin:0;">5 jumper wires, zero soldering. Test everything flat on your desk before putting it in the case.</p>
+      <div class="flow">
+        <span class="step-pill">1. Wire Display</span>
+        <span class="step-pill">2. Flash over USB</span>
+        <span class="step-pill">3. Test Display &amp; Wi-Fi</span>
+        <span class="step-pill">4. Assemble Case</span>
+      </div>
+      <div class="note">
+        <strong>Best part:</strong> Once wired and tested, <strong>you do NOT need to unplug any wires</strong> to install the display and ESP32-S3 inside the 3D-printed case.
+      </div>
+      <p style="margin:12px 0 0;"><a class="btn" href="index.html">Go to Step 2: USB Web Flasher →</a></p>
+    </div>
+
+    <div class="card">
+      <h2>Step 1: Wire the Display (5 Wires)</h2>
+      <p>Use 5 Female-to-Female Dupont wires (usually included with the MAX7219 matrix). Look carefully at the two short ends of the display board:</p>
+      <ul>
+        <li>Plug ONLY into the end labeled <strong><code>IN</code></strong> (pins labeled <code>VCC</code>, <code>GND</code>, <code>DIN</code>, <code>CS</code>, <code>CLK</code>).</li>
+        <li>Ignore the opposite <code>OUT</code> / <code>DOUT</code> end. (Plugging into <code>OUT</code> won't hurt anything, the screen just won't turn on.)</li>
+      </ul>
+      <p class="muted">On your ESP32-S3 board, match the number/text printed right next to each metal pin (boards usually print <code>4</code>, <code>5</code>, <code>6</code> instead of <code>GPIO4</code>):</p>
+      <table>
+        <thead>
+          <tr><th>Display (<code>IN</code> end)</th><th>ESP32-S3 Pin Label</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>VCC</code></td><td><code>3V3</code> <em>(or <code>5V</code>)</em></td><td>Power (<code>3V3</code> works great for indoor brightness)</td></tr>
+          <tr><td><code>GND</code></td><td><code>GND</code> <em>(or <code>G</code>)</em></td><td>Ground (any <code>GND</code> pin works)</td></tr>
+          <tr><td><code>DIN</code></td><td><code>4</code> (GPIO 4)</td><td>LED pixel data</td></tr>
+          <tr><td><code>CS</code></td><td><code>5</code> (GPIO 5)</td><td>Chip select</td></tr>
+          <tr><td><code>CLK</code></td><td><code>6</code> (GPIO 6)</td><td>Clock signal</td></tr>
+        </tbody>
+      </table>
+      <pre>MAX7219 (IN side)                 ESP32-S3 (N16R8)
+  [VCC]  -----------------------&gt;   3V3 (or 5V)
+  [GND]  -----------------------&gt;   GND
+  [DIN]  -----------------------&gt;   4
+  [CS]   -----------------------&gt;   5
+  [CLK]  -----------------------&gt;   6</pre>
+      <p class="muted" style="margin-bottom:0;">
+        <strong>Optional Touch Pad:</strong> Connect a strip of aluminum or copper foil inside the top-front of the shell to pin <code>7</code> (GPIO 7). Optional 2nd pad: pin <code>12</code> (GPIO 12).
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>Step 2: Put Board in Flash Mode &amp; Install</h2>
+      <ol>
+        <li>Plug a <strong>data-capable USB-C cable</strong> into the ESP32-S3 (if your board has two USB-C ports, try the other if no serial port shows up).</li>
+        <li><strong>If flashing stalls or won't connect:</strong> hold <code>BOOT</code> → tap and release <code>RST</code> → release <code>BOOT</code>. The onboard LED turns <strong>solid yellow/amber</strong> when ready.</li>
+        <li>On the <a href="index.html">Web Flasher</a>, click <strong>Install Retro Clock Firmware</strong>:
+          <ul>
+            <li><strong>New board / first flash:</strong> check <strong>Erase device</strong>.</li>
+            <li><strong>Existing clock re-flash:</strong> leave <strong>Erase device unchecked</strong> to keep your Wi-Fi &amp; settings.</li>
+          </ul>
+        </li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h2>Step 3: Test Display &amp; Wi-Fi Before Assembly</h2>
+      <ol>
+        <li>Tap <code>RST</code> once (or unplug/replug USB-C). Within ~10 seconds the LEDs should scroll <code>RetroClock-XXXX  192.168.4.1</code>.</li>
+        <li>If the screen stays black, double-check you used the <code>IN</code> side of the display and that <code>4</code>, <code>5</code>, <code>6</code>, <code>VCC</code>, <code>GND</code> aren't shifted by one pin.</li>
+        <li>Join Wi-Fi network <code>RetroClock-XXXX</code> (password: <code>clock-setup</code>), open <code>http://192.168.4.1</code>, save your home Wi-Fi &amp; timezone.</li>
+        <li>Once it scrolls its home IP, open <code>http://&lt;your-clock-ip&gt;</code> and confirm the clock face reads normally (toggle Mirror/Flip in Settings if upside down).</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h2>Step 4: Assemble Into the Case</h2>
+      <p style="margin-bottom:0;">
+        <strong>Keep all 5 wires attached!</strong> Route the display carrier wires gently through the carrier wire slot, seat the ESP32-S3 in its cradle, close the rear cover, and tighten the 2 bottom screws (<code>M3 × 10 mm</code>).
+      </p>
+    </div>
+  </div>
+</body>
+</html>

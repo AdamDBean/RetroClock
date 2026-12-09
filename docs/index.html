@@ -73,7 +73,8 @@
   <div class="wrap">
     <div class="card">
       <h1>Retro LED Clock — Browser Installer</h1>
-      <p class="muted">Zero coding or IDE required. Flash your ESP32-S3 straight from Chrome or Microsoft Edge.</p>
+      <p class="muted">Zero coding or IDE required. Recommended order: <strong>1. Wire Display → 2. Flash → 3. Test Display → 4. Assemble Case</strong> (wires stay plugged in!).</p>
+      <p style="margin:8px 0 0;"><a href="wiring.html" style="font-weight:bold;">🔌 Step 1: Open Simple 5-Wire Wiring &amp; Test Guide →</a></p>
 
       <div class="install-box">
         <esp-web-install-button manifest="manifest.json">
@@ -82,30 +83,37 @@
           </button>
         </esp-web-install-button>
         <p class="muted" style="margin:12px 0 0;font-size:0.85rem;">
-          Works in desktop <strong>Chrome</strong> or <strong>Edge</strong> over USB-C (not Safari or mobile browsers).
+          Works in desktop <strong>Chrome</strong>, <strong>Edge</strong>, or WebSerial browsers (like <strong>Zen</strong>) over USB-C.
         </p>
       </div>
     </div>
 
     <div class="card">
-      <h2>Before You Click Install</h2>
+      <h2>Step 2: Put Board in Flash Mode &amp; Install</h2>
       <ol>
         <li><strong>Use a data-capable USB-C cable</strong> (charge-only cables will not show a serial port).</li>
-        <li><strong>Plug into the right USB-C port:</strong> Many ESP32-S3 boards have two USB-C ports (<code>USB</code> and <code>UART</code>). If one doesn't show up, try the other.</li>
-        <li><strong>No port showing up?</strong> Hold the <code>BOOT</code> button, tap <code>RST</code>, then release <code>BOOT</code> and click Install again.</li>
+        <li><strong>Right USB-C port:</strong> Many ESP32-S3 boards have two USB-C ports (<code>USB</code> and <code>UART</code>). If one doesn't appear, try the other.</li>
+        <li><strong>If flashing fails or won't sync:</strong> Press &amp; hold <code>BOOT</code> → tap &amp; release <code>RST</code> → release <code>BOOT</code>. The onboard LED turns <strong>solid yellow/amber</strong> when the board is ready to flash.</li>
+        <li><strong>When prompted for "Erase device":</strong>
+          <ul>
+            <li><strong>First time on a new board:</strong> check <strong>Erase device</strong> (clears factory code and formats plugin storage).</li>
+            <li><strong>Re-flashing / keeping Wi-Fi:</strong> leave <strong>Erase device unchecked</strong>.</li>
+          </ul>
+        </li>
       </ol>
     </div>
 
     <div class="card">
-      <h2>First-Time Wi-Fi Setup</h2>
+      <h2>Step 3 &amp; 4: Test Display, Wi-Fi &amp; Assemble</h2>
       <ol>
-        <li>Power the clock via USB-C and wait ~30 seconds.</li>
-        <li>On your phone or computer, join the Wi-Fi network <code>RetroClock-XXXX</code> (password: <code>clock-setup</code>).</li>
-        <li>Open <code>http://192.168.4.1</code>, pick your home Wi-Fi and timezone, and save.</li>
-        <li>Once connected, the clock will scroll its web address (e.g. <code>http://retroclock.local</code>) and IP across the LED screen.</li>
+        <li>After flashing reaches 100%, tap <code>RST</code> once (or unplug and replug USB-C).</li>
+        <li>Confirm the LED matrix scrolls <code>RetroClock-XXXX  192.168.4.1</code> within ~10 seconds. <em>(Blank? See the <a href="wiring.html">Wiring Guide</a> to verify the <code>IN</code> side and pins <code>4/5/6</code>.)</em></li>
+        <li>Join Wi-Fi network <code>RetroClock-XXXX</code> (password: <code>clock-setup</code>), open <code>http://192.168.4.1</code>, save your home Wi-Fi &amp; timezone.</li>
+        <li>Once the clock scrolls its web address (e.g. <code>http://retroclock.local</code> and IP), bookmark <code>http://...</code> (not <code>https://</code>) and verify the time reads cleanly.</li>
+        <li><strong>Assemble the case:</strong> leave all 5 Dupont wires plugged into both the display and ESP32-S3! Just tuck the wires gently as you mount everything inside the shell.</li>
       </ol>
       <p class="muted" style="margin-bottom:0;">
-        <a href="https://github.com/AdamDBean/RetroClock">← Back to the RetroClock GitHub Repository</a>
+        <a href="wiring.html">🔌 Wiring &amp; Bench-Test Guide</a> · <a href="https://github.com/AdamDBean/RetroClock">← RetroClock GitHub Repository</a>
       </p>
     </div>
   </div>
