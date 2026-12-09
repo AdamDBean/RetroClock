@@ -85,6 +85,7 @@
       <label for="clockName">1. Choose a name for your clock</label>
       <input id="clockName" maxlength="32" placeholder="Living Room Clock" autocomplete="off">
       <p class="muted">Next, install the firmware. You’ll choose Wi-Fi after the clock starts.</p>
+      <p class="muted"><strong>Already have a clock with firmware installed?</strong> Skip the install button and go to Step 3 to connect it to a new Wi-Fi network.</p>
       <div class="install-box">
         <esp-web-install-button manifest="manifest.json">
           <button slot="activate" style="background:#e60012;color:#fff;border:2px solid #fff;padding:12px 24px;font-family:inherit;font-size:1rem;font-weight:bold;border-radius:6px;cursor:pointer;">
@@ -100,7 +101,7 @@
     <div class="card">
       <h2>Step 2: Put Board in Flash Mode &amp; Install</h2>
       <ol>
-        <li><strong>Use a data-capable USB-C cable</strong> (charge-only cables will not show a serial port).</li>
+        <li><strong>Use a data-capable USB-C cable</strong> (charge-only cables will not show a serial port). When choosing a device, see the identification tips in Step 3.</li>
         <li><strong>Right USB-C port:</strong> Many ESP32-S3 boards have two USB-C ports (<code>USB</code> and <code>UART</code>). If one doesn't appear, try the other.</li>
         <li><strong>If flashing fails or won't sync:</strong> Press &amp; hold <code>BOOT</code> → tap &amp; release <code>RST</code> → release <code>BOOT</code>. The onboard LED turns <strong>solid yellow/amber</strong> when the board is ready to flash.</li>
         <li><strong>When prompted for "Erase device":</strong>
@@ -115,6 +116,8 @@
     <div class="card">
       <h2>Step 3: Connect the Clock to Wi-Fi</h2>
       <p>After installation finishes, close the installer window. If needed, tap <code>RST</code>. Keep the USB cable connected.</p>
+      <p><strong>Which device should I select?</strong> When the browser asks, look for <code>USB JTAG/serial debug unit</code> or a USB serial device. On a Mac it may show <code>cu.usbmodem...</code>; on Windows it may show a port such as <code>COM3</code>. Names and numbers vary by computer and board.</p>
+      <p class="muted">Not sure which one is the clock? Close the device list, unplug the clock and reopen the list; then reconnect the clock and open it again. The new entry is usually the clock. If nothing appears, try a USB data cable or another USB port.</p>
       <button class="setup-button" id="connectSetup" type="button">Connect for Wi-Fi setup</button>
       <button class="setup-button" id="scanSetup" type="button" disabled>Scan for networks</button>
       <label for="networks">Nearby networks</label>
